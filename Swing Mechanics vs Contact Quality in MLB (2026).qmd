@@ -1,6 +1,6 @@
 ---
-title: "Untitled"
-format: html
+title: "Swing Mechanics vs Contact Quality in MLB (2026)"
+format: pdf
 editor: visual
 ---
 
