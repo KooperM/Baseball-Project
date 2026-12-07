@@ -4,23 +4,74 @@ format: html
 editor: visual
 ---
 
-## Quarto
+## Inferential Model
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Looking at the residuals versus fitted graph, our only concern was the slight pattern in exit velocity (Figure 6). Though there was not much change when squaring exit velocity, we decided to include both the original exit velocity and the squared term in the final inference model. The rest of the residual versus fitted plots show constant variance for each predictor variable.
 
-## Running Code
+Regarding normality of the inference model, the Shapiro-Wilk test produced $W = 0.99448$ and a p-value of $0.2$, which means that we fail to reject the null. This suggests that there is not significant evidence showing that the model residuals are not normal.
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+When looking at the Q-Q Plot, the points that deviate the most are in the extreme tails (Figure 7). Even so, the histogram of the studentized residuals shows that they likely follow a normal distribution. We conclude that our residuals are sufficiently normal.
 
-```{r}
-1 + 1
-```
+### Model Comparison
 
-You can add options to executable code like this
+To compare all the models, we calculated $R^2$, adjusted $R^2$, residual standard error ($RSE$), and the Akaike Information Criterion ($AIC$).
 
-```{r}
-#| echo: false
-2 * 2
-```
+| Model |  $R^2$ | Adjusted $R^2$ |     RSE |   AIC |
+|:-----:|-------:|---------------:|--------:|------:|
+|   1   | 0.6487 |         0.6387 | 0.01830 | -1851 |
+|   2   | 0.6203 |         0.6138 | 0.01892 | -1831 |
+|   3   | 0.5093 |         0.5009 | 0.02151 | -1738 |
+|   4   | 0.6426 |         0.6355 | 0.01838 | -1851 |
+|   5   | 0.6580 |         0.6502 | 0.01801 | -1865 |
 
-The `echo: false` option disables the printing of code (only output is displayed).
+: Comparison of inferential model performance metrics.
+
+This table confirms what we saw earlier. Removing either swing speed or exit velocity substantially reduced the explanatory power of the model. Once we put them back in for Model 4, the $R^2$ returns almost completely back to the full model, and the adjusted $R^2$ is even closer. The $RSE$ and $AIC$ are also lower for Models 1 and 4, indicating improved model fit compared to the models where either swing speed or exit velocity was omitted. Model 5 improves on all four metrics, so we believe it is the best.
+
+### Multicollinearity
+
+VIF (Variance Inflation Factor) shows how the variance of each estimated regression coefficient may be inflated by multicollinearity with other included predictors. Our goal is to reduce multicollinearity as much as possible so that we can estimate each coefficient with greater precision.
+
+Model 4 did the best job reducing the VIF for each variable (Figure 8). Note that after the removal of attack angle and pull percent, the VIF for vertical swing path, ideal angle rate, and attack direction all decreased, just as we predicted. While none of the original values are concerning, Model 4 is clearly an improvement on the full version. Each predictor's VIF ranges between $1$ and $3.0$, with average swing speed being on the higher end with a VIF of $2.917$. There appears to be some moderate correlation between predictors, but nothing to be concerned about.
+
+### Influential Observations
+
+We used Cook's Distance to determine highly influential observations (Figure 9). The threshold we are using, $0.01108$, is based on the standard rule of thumb for Cook's Distance:
+
+$$
+\frac{4}{n}
+$$
+
+where $n$ is the number of observations we have. Twenty-one observations were flagged because they exceeded that threshold; however, the largest Cook's Distance for any player was approximately $0.03$.
+
+We used
+
+$$
+\frac{3p}{n}
+$$
+
+as the high leverage threshold, where $p$ is the number of estimated model coefficients, including the intercept, and $n$ is the number of observations.
+
+Influential observations can arise from a combination of high leverage and large residuals. While we had a few points over the leverage threshold, shown by the vertical red line in Figure 9, none of them had particularly large Cook's Distances. Therefore, we continued with all 361 players. We also examined the data and did not identify any apparent data entry errors.
+
+### Final Inferential Model
+
+| Predictor | Estimate | Std. Error | $t$-value | $P(>\lvert t\rvert)$ | CI Lower | CI Upper |
+|:---|---:|---:|---:|---:|---:|---:|
+| Intercept | 3.50550 | 0.939001 | 3.73 | 0.001717 | 1.52054 | 5.490557 |
+| Attack Direction | 0.001029 | 0.000236 | 4.36 | 0.000181 | 0.000544 | 0.0015139 |
+| Swing Length | -0.004386 | 0.004002 | -1.10 | 0.283671 | -0.012631 | 0.0038606 |
+| Ideal Angle Rate | -0.000275 | 0.000150 | -1.84 | 0.080493 | -0.000587 | 0.0000365 |
+| Vertical Swing Path | 0.001856 | 0.000227 | 8.19 | $<0.000001$ | 0.0013854 | 0.0023266 |
+| Exit Velocity | -0.084647 | 0.021180 | -4.00 | 0.000969 | -0.129405 | -0.039889 |
+| Exit Velocity$^2$ | 0.000519 | 0.000119 | 4.35 | 0.000447 | 0.0002669 | 0.0007702 |
+| Chase Rate | 0.000344 | 0.000152 | 2.27 | 0.032023 | 0.0000319 | 0.0006554 |
+| Swing Speed | 0.003064 | 0.000663 | 4.62 | 0.000113 | 0.0016948 | 0.0044330 |
+
+: Final inferential model coefficient estimates, robust standard errors, hypothesis tests, and confidence intervals.
+
+The above table shows the coefficient estimates for all terms in our final inferential model, with robust standard errors. Swing length and ideal angle rate are both statistically insignificant at the $\alpha = 0.05$ significance level.
+
+### Interpretation of Coefficients
+
+<!-- More write-up here for the conclusion for each variable. -->
