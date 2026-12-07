@@ -4,25 +4,54 @@ format: html
 editor: visual
 ---
 
-## Quarto
+# Introduction 
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Since the early 2000’s, baseball has been evolving. New technology allows for the tracking of metrics “Shoeless Joe” Jackson could’ve never dreamed of measuring. As kids who grew up watching Moneyball mature, they realize that these data are essential to understanding the sport. 
 
-## Running Code
+In 2015, Statcast, MLB’s official data collecting system, was introduced to all thirty stadiums in the league. In 2024, it received a major upgrade that allowed for the tracking of “advanced analytics”, metrics that require extreme precision to measure. With this, statistical analysis began to soar. Now, with the help of data collected and digested by baseballsavant.com, we hope to join the wave of baseball and stats nerds alike to pick apart this feast of information to help understand what most contributes to success in America’s favorite pass time. 
 
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+The problems we have decided to tackle through regression analysis are the following: which swing mechanics are significantly associated with the quality of a hit, and what is the direction and size of each association, holding the others constant, and how accurately can a model built on these swing mechanics predict hit quality for hitters not used to fit it? 
 
-```{r}
-1 + 1
-```
+The response for this must be something that measures the quality of a hit. The statistic we believe best captures this is called “xBACON”, Expected Batting Average with Contact. Every time a player hits the ball, the hit is assigned an expected hit percentage, based on its speed, location, and other data. All these percentages are summed up and then divided by the total number of times the player put the ball in play in the season. A “hit” is only awarded to a player if they put the ball in play and don’t get out, while “making contact” or “putting the ball in play” is the preferred way to talk about any ball that gets hit in a game. Each player’s xBACON represents the percentage of time the player makes contact that the play will result in a hit, and the player will end up on base (or hitting a home run). A good xBACON for a player is typically between .300 and .400, with lows averaging around .200. 
 
-You can add options to executable code like this
+There are an overwhelming number of predictors that are included in the data set. We have identified ten that would potentially have some effect on xBACON. Half of the stats relate to pitching, the type of hit achieved, and various percentages calculated using that information. We have decided to rule those out as irrelevant to our research question. Another large group are data that are calculated using the metrics we have chosen, so we will be removing them as to not overfit our model. 
 
-```{r}
-#| echo: false
-2 * 2
-```
+The main regressors we want to investigate are: 
 
-The `echo: false` option disables the printing of code (only output is displayed).
+- **Average swing speed** – the average speed that the barrel of the bat is traveling at the peak of a batter’s swing 
 
-Test
+<!-- -->
+
+- **Swing length** – the average length of the path the barrel of a player’s bat travels during his swing 
+
+<!-- -->
+
+- **Attack angle** – the average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground 
+
+<!-- -->
+
+- **Attack direction** – the average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field 
+
+<!-- -->
+
+- **Ideal angle rate** – the percentage of the time a player hit the ball when the attack angle was between 5-20o. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service) 
+
+<!-- -->
+
+- **Vertical swing path** – “The vertical angular orientation of the "plane" of the swing, as compared to the ground, defined by the path of the bat in the 40 ms prior to contact, which approximates a slice of a flat disc in shape” (baseballsavant.com) 
+
+<!-- -->
+
+- **Chase rate** – the percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball 
+
+<!-- -->
+
+- **Pull rate** – the percentage of time a player puts the ball in play by “pulling” the ball towards themselves; a lefty will pull the ball towards right field, a right-handed player towards left. 
+
+<!-- -->
+
+- **Exit velocity** – The average speed the ball travels off a player’s bat immediately after a hit 
+
+<!-- -->
+
+- **Player age** – A final addition to the data set that could have interesting interactions with xBACON 
