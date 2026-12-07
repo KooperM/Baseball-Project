@@ -4,23 +4,212 @@ format: html
 editor: visual
 ---
 
-## Quarto
+# The Predictive Model (Results Section)
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+The inferential model focuses on explainability. If one predictor has only a small effect on the estimates and is not easily interpretable, we often throw it out. On the other hand, a predictive model is only trying to produce the best estimates that it can. For this data set, the two main approaches that we may consider are standard OLS and penalized regression.
 
 ```{r}
-1 + 1
+swing <- read.csv("../baseball_data_with_team_color.csv")
+head(swing)
+
+
+library(car)
+library(parameters)
+library(corrplot)
+
+set.seed(123)
 ```
 
-You can add options to executable code like this
+Penalized regression is often useful if the predictors are highly correlated. To determine whether to use penalized regression, we will examine the predictors for multicolinearity.
 
 ```{r}
-#| echo: false
-2 * 2
+numeric_data <- swing[, sapply(swing, is.numeric)]
+
+predictors <- numeric_data[, names(numeric_data) != "xbacon" & names(numeric_data) != "year" & names(numeric_data) != "player_id"]
+
+cor_matrix <- cor(predictors,
+                  use = "pairwise.complete.obs")
+
+round(cor_matrix, 3)
+
+corrplot(cor_matrix,
+         method = "number",
+         order = "hclust",
+         type = "upper",
+         tl.cex = 0.7)
+
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+While there are a couple of pairs of predictors that are correlated, there is not enough multicolinearity among the data to justify using some form of penalized regression. In addition, there are only 10 predictors compared to a sample size of just under 300 players, another reason to not use penalized regression.
+
+We will test 3 different models: a model that uses the mean, an OLS model with all of the predictors, and an OLS model with all of the predictors plus a squared exit velocity term from the inferential model.
+
+```{r}
+predictors <- c(
+  "player_age",
+  "avg_swing_speed",
+  "avg_swing_length",
+  "attack_angle",
+  "attack_direction",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "pull_percent"
+)
+
+pred_data <- swing[, c("xbacon", predictors)]
+pred_data <- na.omit(pred_data)
+
+# Model 1: All original predictors
+model_linear <- lm(
+  xbacon ~ .,
+  data = pred_data
+)
+
+# Model 2: All original predictors + squared exit velocity
+model_quadratic <- lm(
+  xbacon ~ . + I(exit_velocity_avg^2),
+  data = pred_data
+)
+
+summary(model_linear)
+summary(model_quadratic)
+```
+
+To validate the model, we will use cross validation. This helps make the model slightly better when compared to reserving 20% of the data for validation as we can use 100% of the available data to generate the model.
+
+```{r}
+set.seed(123)
+
+n <- nrow(pred_data)
+k <- 5
+
+folds <- sample(rep(1:k, length.out = n))
+
+linear_pred <- numeric(n)
+quadratic_pred <- numeric(n)
+baseline_pred <- numeric(n)
+
+for (i in 1:k) {
+  
+  train <- pred_data[folds != i, ]
+  valid <- pred_data[folds == i, ]
+  
+  # Linear model
+  fit_linear <- lm(
+    xbacon ~ .,
+    data = train
+  )
+  
+  # Quadratic model
+  fit_quadratic <- lm(
+    xbacon ~ . + I(exit_velocity_avg^2),
+    data = train
+  )
+  
+  # Generate validation predictions
+  linear_pred[folds == i] <- predict(
+    fit_linear, newdata = valid
+  )
+  
+  quadratic_pred[folds == i] <- predict(
+    fit_quadratic, newdata = valid
+  )
+  
+  baseline_pred[folds == i] <- mean(train$xbacon)
+}
+
+# Calculate prediction errors
+actual <- pred_data$xbacon
+
+linear_errors <- actual - linear_pred
+quadratic_errors <- actual - quadratic_pred
+baseline_errors <- actual - baseline_pred
+
+# Performance metric functions
+RMSE <- function(actual, predicted) {
+  sqrt(mean((actual - predicted)^2))
+}
+
+MAE <- function(actual, predicted) {
+  mean(abs(actual - predicted))
+}
+```
+
+Now, we check the RMSE, MAE, and R squared to see if it is an improvement over the mean.
+
+```{r}
+performance <- data.frame(
+  Model = c(
+    "Mean Baseline",
+    "OLS Linear",
+    "OLS Quadratic"
+  ),
+  
+  RMSE = c(
+    RMSE(actual, baseline_pred),
+    RMSE(actual, linear_pred),
+    RMSE(actual, quadratic_pred)
+  ),
+  
+  MAE = c(
+    MAE(actual, baseline_pred),
+    MAE(actual, linear_pred),
+    MAE(actual, quadratic_pred)
+  )
+)
+
+performance$CV_R2 <- c(
+  0,
+  1 - sum(linear_errors^2) / sum(baseline_errors^2),
+  1 - sum(quadratic_errors^2) / sum(baseline_errors^2)
+)
+
+
+performance
+```
+
+Both OLS models performed significantly better than the mean model did in all three categories. The quadratic model performed better than the linear model, but only very slightly. To see why we still want to keep the quadratic term, examine the following plots.
+
+```{r}
+par(mfrow = c(1, 2))
+
+error_limits <- range(c(linear_errors, quadratic_errors))
+
+plot(
+  pred_data$exit_velocity_avg,
+  linear_errors,
+  main = "OLS Linear",
+  xlab = "Average Exit Velocity",
+  ylab = "Prediction Error",
+  ylim = error_limits,
+  pch = 16
+)
+
+abline(h = 0, col = "red", lwd = 2)
+lines(lowess(pred_data$exit_velocity_avg, linear_errors),
+      col = "blue", lwd = 2)
+
+plot(
+  pred_data$exit_velocity_avg,
+  quadratic_errors,
+  main = "OLS Quadratic",
+  xlab = "Average Exit Velocity",
+  ylab = "Prediction Error",
+  ylim = error_limits,
+  pch = 16
+)
+
+abline(h = 0, col = "red", lwd = 2)
+lines(lowess(pred_data$exit_velocity_avg, quadratic_errors),
+      col = "blue", lwd = 2)
+
+par(mfrow = c(1, 1))
+```
+
+Without the quadratic term, exit velocity bends in a parabolic shape. This is clear evidence that the term is much better approximated by a quadratic term instead.
+
+```{r}
+summary(model_quadratic)
+```
