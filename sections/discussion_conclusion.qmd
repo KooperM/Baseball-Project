@@ -4,23 +4,34 @@ format: html
 editor: visual
 ---
 
-## Quarto
+## Conclusions
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
-
-```{r}
-1 + 1
-```
-
-You can add options to executable code like this
+We conclude that most variables in our data set significantly contribute to the quality of an MLB batter's swing. The variables we found not significant are *age, swing length,* and *ideal swing rate*.
 
 ```{r}
 #| echo: false
-3 * 3
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+
+plot_extremes <- function(data, x, by = c("xbacon", "x"), n = 5,
+                          name_col = names(data)[1], show_all = FALSE) {
+  by <- match.arg(by)
+  rank_var <- if (by == "xbacon") "xbacon" else x
+  
+  top    <- data %>% slice_max(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Top")
+  bottom <- data %>% slice_min(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Bottom")
+  ext    <- bind_rows(top, bottom)
+  
+  p <- ggplot()
+  if (show_all) {
+p <- p + geom_point(data = data, aes(x = .data[[x]], y = xbacon), color = "grey80")}
+  
+p + geom_point(data = ext, aes(x = .data[[x]], y = xbacon, color = group), size = 3) + geom_text_repel(data = ext, aes(x = .data[[x]], y = xbacon, label = .data[[name_col]], color = group), size = 3.5, show.legend = FALSE) + scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) + labs(x = x, y = "xBACON", color = NULL, title = paste0("Top and bottom ", n, " by ", if (by == "xbacon") "xBACON" else x)) + theme_minimal()}
+
+# Top/bottom 5 by that x variable instead
+plot_extremes(swing, "avg_swing_speed", by = "x", show_all = TRUE)
+plot_extremes(swing, "exit_velocity_avg", by = "x", show_all = TRUE)
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+As seen above, both
