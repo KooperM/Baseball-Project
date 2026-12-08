@@ -30,8 +30,73 @@ p <- p + geom_point(data = data, aes(x = .data[[x]], y = xbacon), color = "grey8
 p + geom_point(data = ext, aes(x = .data[[x]], y = xbacon, color = group), size = 3) + geom_text_repel(data = ext, aes(x = .data[[x]], y = xbacon, label = .data[[name_col]], color = group), size = 3.5, show.legend = FALSE) + scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) + labs(x = x, y = "xBACON", color = NULL, title = paste0("Top and bottom ", n, " by ", if (by == "xbacon") "xBACON" else x)) + theme_minimal()}
 
 # Top/bottom 5 by that x variable instead
-plot_extremes(swing, "avg_swing_speed", by = "x", show_all = TRUE)
 plot_extremes(swing, "exit_velocity_avg", by = "x", show_all = TRUE)
 ```
 
-As seen above, both
+As seen above, *exit velocity* is positively correlated with *xBACON*. When comparing the players in the top five average exit velocity to the bottom five, you can see why teams are willing to pay their heavy hitters so well.
+
+| Metric                      | Top 5 (Exit Velocity) | Bottom 5 |
+|-----------------------------|-----------------------|----------|
+| Home Runs (2026)            | 133                   | 23       |
+| *xBACON* avg.               | .406                  | .277     |
+| All-Star selections (Total) | 8                     | 0        |
+| Silver Sluggers (Total)     | 4                     | 0        |
+| MVP awards                  | 1                     | 0        |
+
+It is clear that the players with high average exit velocity are extremely valuable to their team, and an elevated *xBACON* comes with that.
+
+```{r}
+#| echo: false
+plot_extremes(swing, "avg_swing_speed", by = "x", show_all = TRUE)
+```
+
+When plotting swing speed against *xBACON*, we see similar correlation. Fans of baseball, however, may notice some more familiar names on the bottom end of the scale. Another comparison table can be made.
+
+| Metric                      | Top 5 (Exit Velocity) | Bottom 5 |
+|-----------------------------|-----------------------|----------|
+| Home Runs (2026)            | 133                   | 17       |
+| *xBACON* avg.               | .370                  | .290     |
+| All-Star selections (Total) | 4                     | 7        |
+| Silver Sluggers (Total)     | 2                     | 2        |
+| MVP awards                  | 0                     | 0        |
+| Batting Titles              | 0                     | 3        |
+
+Here, a distinction is not so clear. It is obvious that the top five in *swing speed* have a higher *xBACON*. Their home run total still clears that of the bottom five by over seven times. Everything that follows, however, seems to suggest that players in the bottom five in *swing speed* are just as valuable, if not more so, than the top five.
+
+It appears that *xBACON* as a metric heavily favors home runs, just as we predicted with our quadratic *exit velocity* term.
+
+```{r}
+#| echo: false
+plot_extremes_xy <- function(data, x, y, rank_by = c("y", "x"), n = 5,
+                             name_col = names(data)[1], show_all = TRUE) {
+  rank_by  <- match.arg(rank_by)
+  rank_var <- if (rank_by == "y") y else x
+  
+  ext <- bind_rows(
+    data %>% slice_max(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Top"),
+    data %>% slice_min(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Bottom")
+  )
+  
+  p <- ggplot(mapping = aes(x = .data[[x]], y = .data[[y]]))
+  
+  if (show_all) {
+    p <- p + geom_point(data = data, color = "grey80")
+  }
+  
+  p +
+    geom_point(data = ext, aes(color = group), size = 3) +
+    geom_text_repel(data = ext, aes(label = .data[[name_col]], color = group),
+                    size = 3.5, show.legend = FALSE) +
+    scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) +
+    labs(x = x, y = y, color = NULL,
+         title = paste0("Top and bottom ", n, " by ", rank_var)) +
+    theme_minimal()
+}
+
+# Same axes, but pick the extremes by x instead
+plot_extremes_xy(swing, x = "avg_swing_speed", y = "exit_velocity_avg", rank_by = "x")
+```
+
+We can see the relationship between *swing speed* and *exit velocity* are also positively correlated. A player who trains to increase their *swing speed* will inherently increase their *exit velocity*, and with that their *xBACON.* Our model suggests that a one unit increase in *swing speed* will increase a player's *xBACON* by .003. Simply, a player who swings one mile an hour faster can expect about three more hits for every one hundred balls they put into play.
+
+The inclusion of a quadratic term makes it so that we can't so easily interpret *exit velocity*. As *exit velocity* increases, its impact on *xBACON* also increases, as we showed earlier through analysis and player comparison. This is confirmed by the significance of the quadratic term in the inference model. Using the model parameters, we can say that every extra mile per hour a ball is traveling when hit into play would increase *xBACON* by roughly .001 times the speed, minus .08. The -.08 represents the model's interpretation of the expected increase, or decrease in this case, in *xBACON* of a ball hit at 0 miles per hour. This is obviously an extremum that is impossible to actually see in a real game, realistically at least gravity will be pulling the ball straight down no matter what. As speed increases, the impact on *xBACON* increases by .001 for each mile per hour.
