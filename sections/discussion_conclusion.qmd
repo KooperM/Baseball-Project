@@ -1,102 +1,132 @@
 ---
-title: "Untitled"
-format: html
+title: "Conclusions"
+format: pdf
 editor: visual
 ---
 
-## Conclusions
+## Discussion
 
-We conclude that most variables in our data set significantly contribute to the quality of an MLB batter's swing. The variables we found not significant are *age, swing length,* and *ideal swing rate*.
+We conclude that most variables in our data set are significantly associated with the quality of an MLB batter's batted balls, measured by *xBACON*. The variables we found not significant are *age, swing length,* and *ideal angle rate*. *Age* was evaluated during model selection and dropped from the final model (see Methods). Below are the final inferential model results.
+
+|                     | Estimate | Std. Error | t-value | P(\>\|t\|) | CI Lower | CI Upper |
+|-------------------|---------|---------|--------|:--------:|:--------:|----------|
+| Intercept           | 3.50550  | .939001    | 3.73    |  .001717   | 1.52054  | 5.490557 |
+| Attack direction    | .001029  | .000236    | 4.36    |  .000181   | .000544  | .0015139 |
+| Swing Length        | -.004386 | .004002    | -1.10   |  .283671   | -.012631 | .0038606 |
+| Ideal Angle Rate    | -.000275 | .000150    | -1.84   |  .080493   | -.000587 | .0000365 |
+| Vertical Swing Path | .001856  | .000227    | 8.19    | \<.000001  | .0013854 | .0023266 |
+| Exit Velocity       | -.084647 | .021180    | -4.00   |  .000969   | -.129405 | -.039889 |
+| (Exit Velocity)^2^  | .000519  | .000119    | 4.35    |  .000447   | .0002669 | .0007702 |
+| Chase Rate          | .000344  | .000152    | 2.27    |  .032023   | .0000319 | .0006554 |
+| Swing Speed         | .003064  | .000663    | 4.62    |  .000113   | .0016948 | .0044330 |
+
+: *Inference model, standard errors clustered by team, n = 361,* $R^2$ = *.658*
 
 ```{r}
 #| echo: false
-library(dplyr)
-library(ggplot2)
-library(ggrepel)
+#| message: false
+#| warning: false
+#| fig-align: center
+library(ggplot2); library(ggrepel); library(dplyr)
 
-plot_extremes <- function(data, x, by = c("xbacon", "x"), n = 5,
-                          name_col = names(data)[1], show_all = FALSE) {
-  by <- match.arg(by)
-  rank_var <- if (by == "xbacon") "xbacon" else x
-  
-  top    <- data %>% slice_max(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Top")
-  bottom <- data %>% slice_min(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Bottom")
-  ext    <- bind_rows(top, bottom)
-  
-  p <- ggplot()
-  if (show_all) {
-p <- p + geom_point(data = data, aes(x = .data[[x]], y = xbacon), color = "grey80")}
-  
-p + geom_point(data = ext, aes(x = .data[[x]], y = xbacon, color = group), size = 3) + geom_text_repel(data = ext, aes(x = .data[[x]], y = xbacon, label = .data[[name_col]], color = group), size = 3.5, show.legend = FALSE) + scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) + labs(x = x, y = "xBACON", color = NULL, title = paste0("Top and bottom ", n, " by ", if (by == "xbacon") "xBACON" else x)) + theme_minimal()}
+swing <- read.csv("baseball_data.csv", check.names = FALSE)
 
-# Top/bottom 5 by that x variable instead
-plot_extremes(swing, "exit_velocity_avg", by = "x", show_all = TRUE)
+# Readable labels: edit the units if mine are off
+pretty_names <- c(
+  exit_velocity_avg   = "Average exit velocity (mph)",
+  avg_swing_speed     = "Average swing speed (mph)",
+  vertical_swing_path = "Vertical swing path (degrees)",
+  attack_direction    = "Attack direction (degrees)",
+  avg_swing_length    = "Average swing length (feet)",
+  ideal_angle_rate    = "Ideal angle rate (%)",
+  oz_swing_percent    = "Chase rate (%)"
+)
+
+plot_top_bottom <- function(data, xvar, n = 5, name_col = "last_name, first_name") {
+  lab <- unname(pretty_names[xvar])
+  d <- data %>%
+    mutate(player = sub("^(.*), (.*)$", "\\2 \\1", .data[[name_col]])) %>%  # "Wood, James" -> "James Wood"
+    arrange(.data[[xvar]])
+  extremes <- bind_rows(
+    slice_head(d, n = n) %>% mutate(group = "Bottom 5"),
+    slice_tail(d, n = n) %>% mutate(group = "Top 5")
+  )
+  ggplot(extremes, aes(x = .data[[xvar]], y = xbacon, color = group)) +
+    geom_point(size = 2.5) +
+    geom_text_repel(aes(label = player), size = 3, box.padding = .5,
+                    point.padding = 0.3, min.segment.length = 0,
+                    max.overlaps = Inf, seed = 1, show.legend = FALSE, force = 3) +
+    scale_color_manual(values = c("Top 5" = "#1b7837", "Bottom 5" = "#b2182b"), name = NULL) +
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
+    labs(x = lab, y = "xBACON",
+         title = paste("Top and bottom 5 by", tolower(sub(" \\(.*\\)", "", lab)))) +
+    theme_minimal()
+}
+
+plot_top_bottom(swing, "exit_velocity_avg")
 ```
 
-As seen above, *exit velocity* is positively correlated with *xBACON*. When comparing the players in the top five average exit velocity to the bottom five, you can see why teams are willing to pay their heavy hitters so well.
+As seen above, *exit velocity* is positively correlated with *xBACON*. Below is a table comparing top and bottom five players in *exit velocity.*
 
-| Metric                      | Top 5 (Exit Velocity) | Bottom 5 |
-|-----------------------------|-----------------------|----------|
-| Home Runs (2026)            | 133                   | 23       |
-| *xBACON* avg.               | .406                  | .277     |
-| All-Star selections (Total) | 8                     | 0        |
-| Silver Sluggers (Total)     | 4                     | 0        |
-| MVP awards                  | 1                     | 0        |
+| Metric                       | Top 5 (Exit Velocity) | Bottom 5 |
+|------------------------------|-----------------------|----------|
+| Home Runs (2026)             | 133                   | 23       |
+| *xBACON* Average (2026)      | .406                  | .277     |
+| All-Star Selections (Career) | 8                     | 0        |
+| Silver Sluggers (Career)     | 4                     | 0        |
+| MVP Awards (Career)          | 1                     | 0        |
 
-It is clear that the players with high average exit velocity are extremely valuable to their team, and an elevated *xBACON* comes with that.
+*Data sourced from baseballsavant.mlb.com and mlb.com.*
+
+Players in the top five for average exit velocity also hit far more home runs in 2026 and have accumulated more career honors than the bottom five, consistent with exit velocity being a marker of offensive production. Note that these results only apply for a small sample of the top and bottom five and are meant to be illustrative only.
 
 ```{r}
 #| echo: false
-plot_extremes(swing, "avg_swing_speed", by = "x", show_all = TRUE)
+#| fig-align: center
+plot_top_bottom(swing, "avg_swing_speed")
 ```
 
 When plotting swing speed against *xBACON*, we see similar correlation. Fans of baseball, however, may notice some more familiar names on the bottom end of the scale. Another comparison table can be made.
 
-| Metric                      | Top 5 (Exit Velocity) | Bottom 5 |
-|-----------------------------|-----------------------|----------|
-| Home Runs (2026)            | 133                   | 17       |
-| *xBACON* avg.               | .370                  | .290     |
-| All-Star selections (Total) | 4                     | 7        |
-| Silver Sluggers (Total)     | 2                     | 2        |
-| MVP awards                  | 0                     | 0        |
-| Batting Titles              | 0                     | 3        |
+| Metric                       | Top 5 (Swing Speed) | Bottom 5 |
+|------------------------------|---------------------|----------|
+| Home Runs (2026)             | 133                 | 17       |
+| *xBACON* Average (2026)      | .370                | .290     |
+| All-Star Selections (Career) | 4                   | 7        |
+| Silver Sluggers (Career)     | 2                   | 2        |
+| MVP Awards (Career)          | 0                   | 0        |
+| Batting Titles (Career)      | 0                   | 3        |
 
-Here, a distinction is not so clear. It is obvious that the top five in *swing speed* have a higher *xBACON*. Their home run total still clears that of the bottom five by over seven times. Everything that follows, however, seems to suggest that players in the bottom five in *swing speed* are just as valuable, if not more so, than the top five.
+*Data sourced from baseballsavant.mlb.com and mlb.com*
 
-It appears that *xBACON* as a metric heavily favors home runs, just as we predicted with our quadratic *exit velocity* term.
+Here, a distinction is not so clear. It is obvious that the top five in *swing speed* have a higher *xBACON*. Their home run total still clears that of the bottom five by over seven times. The table above, however, seems to suggest that players in the bottom five in *swing speed* have comparable recognition to the top five.
+
+It appears that *xBACON* as a metric heavily favors home runs, consistent with our quadratic *exit velocity* term. Similarly, *xBACON* only measures the quality of balls put into play, so players like Arraez, Kwan, and Wilson who are famously skilled at avoiding striking out are not recognized in their ability to do so.
+
+Our model suggests that a one unit increase in *swing speed* is associated with an increase in a player's *xBACON* of .003. Simply, a player who swings one mile an hour faster is associated with about three more hits for every thousand balls they put into play, holding all else constant.
+
+The inclusion of a quadratic term makes it so that we can't so easily interpret *exit velocity*. As *exit velocity* increases, its impact on *xBACON* also increases. This is confirmed by the significance of the quadratic term in the inference model. Using the model parameters, we can say that every extra mile per hour a ball is traveling on average when hit into play would increase *xBACON* by roughly .001 times the speed, minus .08. For example, the slope would be about .0025 at 84 MPH, .0077 at 89, and .0139 at 95. *xBACON* increases across the entire range of our data.
+
+The coefficient for *attack direction* is one that surprised us when it came back significant, even after using team-clustered standard errors. A player's *attack direction* is the horizontal direction of the bat's path on contact with the ball, it is denoted as positive if the player pulls the ball towards the side of the field they are batting from, and negative if they push it away from them. Pulling implies swinging early on a ball, pushing means the player was late getting to it. Because the coefficient came back positive, our model suggests that players who pull the ball more than they push see slightly more hits on contact than those who do not. While significant, the magnitude per degree is small, about one extra hit per thousand put into play per degree pulled.
+
+*Ideal angle rate* and *chase rate* both seemed to vary in significance as we worked through model selection. In the end, *chase rate* ended on the significant side and *ideal angle rate* did not. After accounting for clustering around team, *ideal angle rate* is showing p = .08 and *chase rate* p = .032. We therefore do not interpret ideal angle rate as having a clear association with *xBACON* once other swing mechanics are accounted for. Its estimate is small and the result is borderline, so it may be worth revisiting with more data.
+
+On its own, *chase rate* doesn't appear to be correlated if at all with *xBACON*, however once including and holding constant other variables such as exit velocity, swing speed, and swing path, positive significance emerges. Chase swings tend to produce weaker contact, since pitches outside the zone are hit with lower *exit velocity* than pitches in the strike zone (*MLB.com, "Danger zone: Statcast shows not all contact is created equal"*), and in our data players with higher chase rates have lower average exit velocity (r = -.16). Holding exit velocity and other swing metrics constant therefore removes much of that penalty, which is consistent with the positive coefficient on *chase rate.* One interpretation is that, among hitters with the same bat speed and contact quality, those with a more aggressive approach are the ones who can do damage on a wide variety of pitches. Our data cannot separate that from selection, so we do not read this as evidence that hitters should swing at more pitches.
+
+Through all variations of the model there was one coefficient that was consistently significant: *vertical swing path*. In some data sets this is also called the *tilt* (see introduction for a more formal definition). A steeper *tilt* means a steeper swing plane, while smaller angles mean a flatter swing path through the hitting zone.
 
 ```{r}
 #| echo: false
-plot_extremes_xy <- function(data, x, y, rank_by = c("y", "x"), n = 5,
-                             name_col = names(data)[1], show_all = TRUE) {
-  rank_by  <- match.arg(rank_by)
-  rank_var <- if (rank_by == "y") y else x
-  
-  ext <- bind_rows(
-    data %>% slice_max(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Top"),
-    data %>% slice_min(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Bottom")
-  )
-  
-  p <- ggplot(mapping = aes(x = .data[[x]], y = .data[[y]]))
-  
-  if (show_all) {
-    p <- p + geom_point(data = data, color = "grey80")
-  }
-  
-  p +
-    geom_point(data = ext, aes(color = group), size = 3) +
-    geom_text_repel(data = ext, aes(label = .data[[name_col]], color = group),
-                    size = 3.5, show.legend = FALSE) +
-    scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) +
-    labs(x = x, y = y, color = NULL,
-         title = paste0("Top and bottom ", n, " by ", rank_var)) +
-    theme_minimal()
-}
-
-# Same axes, but pick the extremes by x instead
-plot_extremes_xy(swing, x = "avg_swing_speed", y = "exit_velocity_avg", rank_by = "x")
+#| fig-align: center
+plot_top_bottom(swing, "vertical_swing_path")
 ```
 
-We can see the relationship between *swing speed* and *exit velocity* are also positively correlated. A player who trains to increase their *swing speed* will inherently increase their *exit velocity*, and with that their *xBACON.* Our model suggests that a one unit increase in *swing speed* will increase a player's *xBACON* by .003. Simply, a player who swings one mile an hour faster can expect about three more hits for every one hundred balls they put into play.
+Similar to our previous findings, the model seems to be rewarding players who are swinging for the fences. A steeper *swing path* is strongly associated with a higher *xBACON*, giving about .0018 more *xBACON* per degree of *tilt*, or about .007 per standard deviation, comparable to swing speed in magnitude.
 
-The inclusion of a quadratic term makes it so that we can't so easily interpret *exit velocity*. As *exit velocity* increases, its impact on *xBACON* also increases, as we showed earlier through analysis and player comparison. This is confirmed by the significance of the quadratic term in the inference model. Using the model parameters, we can say that every extra mile per hour a ball is traveling when hit into play would increase *xBACON* by roughly .001 times the speed, minus .08. The -.08 represents the model's interpretation of the expected increase, or decrease in this case, in *xBACON* of a ball hit at 0 miles per hour. This is obviously an extremum that is impossible to actually see in a real game, realistically at least gravity will be pulling the ball straight down no matter what. As speed increases, the impact on *xBACON* increases by .001 for each mile per hour.
+## Conclusion
+
+The final model explains about two-thirds of the variation in *xBACON* across 361 hitters. *Exit velocity* is the strongest predictor. At the average *exit velocity*, a one standard deviation increase is associated with roughly .017 higher *xBACON.* *Swing speed* and *vertical swing path* follow (.008 and .007 per SD). *Attack direction* and *chase rate* are statistically significant but small (.0045 and .002 per SD), while *swing length* and *ideal angle rate* show no clear association once the other swing metrics are held constant. An increase in *xBACON* only reflects an increase in the quality of a batted ball and does not speak to strikeouts or a hitter's overall offensive value.
+
+### Limitations
+
+Data for this project came from a single full MLB season (2026), and the models should not be used to extrapolate data outside of the range of the specified variables. Values for each player are reported as averages, not as single play outcomes. *xBACON* as a metric only measures the quality of a batted ball, not all pitches. Standard errors were clustered by team (30 teams), so borderline results are sensitive to how standard errors are computed. The data were observational, meaning they do not show that changing a hitter's measurement would change his *xBACON*. That said, the results show that almost all of the variables discussed are associated with, holding other variables constant, the probability of a batted ball becoming a hit.
