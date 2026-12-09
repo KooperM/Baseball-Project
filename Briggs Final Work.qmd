@@ -1,0 +1,220 @@
+---
+title: "Final Workspace"
+format: pdf
+editor: visual
+---
+
+```{r}
+library(ggplot2)
+
+swing <- read.csv("STAT 5100/baseball_data.csv", check.names = FALSE)
+
+y_var <- "xbacon"   # <- change this to any column you want
+
+ggplot(df, aes(x = team, y = .data[[y_var]], color = team_color)) +
+  geom_jitter(width = 0.15, height = 0, size = 2, alpha = 0.8) +
+  scale_color_identity() +
+  labs(x = "Team", y = y_var) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+library(lmtest) 
+swingmodel <- lm(xbacon ~ player_age + attack_direction + avg_swing_speed + avg_swing_length + attack_angle + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + oz_swing_percent + pull_percent, data = swing)
+
+summary(swingmodel)
+vif(swingmodel)
+
+swingmodel2 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + oz_swing_percent, data = swing)
+
+summary(swingmodel2)
+vif(swingmodel2)
+
+swingmodel3 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + avg_swing_speed + oz_swing_percent, data = swing)
+
+summary(swingmodel3)
+vif(swingmodel3)
+
+swingmodel4 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + oz_swing_percent + avg_swing_speed, data = swing)
+
+swingmodel2.1 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + I(exit_velocity_avg^2) + oz_swing_percent, data = swing)
+
+swingmodel5 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + I(exit_velocity_avg^2) + oz_swing_percent + avg_swing_speed, data = swing)
+
+
+summary(swingmodel4)
+summary(swingmodel2.1)
+summary(swingmodel5)
+
+anova(swingmodel2, swingmodel)
+anova(swingmodel3, swingmodel)
+anova(swingmodel4, swingmodel)
+
+AIC(swingmodel2, swingmodel, swingmodel3)
+BIC(swingmodel2, swingmodel, swingmodel3)
+
+bptest(swingmodel)
+bptest(swingmodel2)
+bptest(swingmodel3)
+bptest(swingmodel4)
+```
+
+```{r}
+anova(swingmodel2, swingmodel)
+anova(swingmodel3, swingmodel)
+anova(swingmodel4, swingmodel)
+
+library(broom); library(dplyr)
+
+models <- list("1" = swingmodel, "2" = swingmodel2,
+               "3" = swingmodel3, "4" = swingmodel4, "5" = swingmodel5)
+
+tab <- bind_rows(lapply(models, glance), .id = "Model") %>%
+  mutate(k = sapply(models, function(m) length(coef(m)) - 1),
+         dAIC = AIC - min(AIC), dBIC = BIC - min(BIC),
+         p_vs_full = sapply(models, function(m)
+           if (identical(m, swingmodel)) NA else anova(m, swingmodel)$`Pr(>F)`[2])) %>%
+  dplyr::select(Model, k, R2 = r.squared, AdjR2 = adj.r.squared, RSE = sigma,
+                AIC, dAIC, BIC, dBIC, p_vs_full)
+
+tab
+
+vif_tab <- bind_rows(lapply(models, function(m) {
+  v <- car::vif(m)
+  tibble(Predictor = names(v), VIF = round(as.numeric(v), 2))
+}), .id = "Model") %>%
+  pivot_wider(names_from = Model, values_from = VIF)
+
+vif_tab
+
+summary(swingmodel5)
+anova(swingmodel4, swingmodel5)
+
+models2 <- list("4" = swingmodel4, "5" = swingmodel5)
+
+tab2 <- bind_rows(lapply(models2, glance), .id = "Model") %>%
+  mutate(k = sapply(models2, function(m) length(coef(m)) - 1),
+         dAIC = AIC - min(AIC), dBIC = BIC - min(BIC),
+         p_vs_full = sapply(models2, function(m)
+           if (identical(m, swingmodel)) NA else anova(m, swingmodel)$`Pr(>F)`[2])) %>%
+  dplyr::select(Model, k, R2 = r.squared, AdjR2 = adj.r.squared, RSE = sigma,
+                AIC, dAIC, BIC, dBIC, p_vs_full)
+
+tab2
+
+vif_tab2 <- bind_rows(lapply(models2, function(m) {
+  v <- car::vif(m)
+  tibble(Predictor = names(v), VIF = round(as.numeric(v), 2))
+}), .id = "Model") %>%
+  pivot_wider(names_from = Model, values_from = VIF)
+
+vif_tab2
+```
+
+```{r}
+resids <- swingmodel2$residuals
+ggplot(df, aes(x = team, y = swingmodel2[["residuals"]], color = team_color)) +
+  geom_jitter(width = 0.15, height = 0, size = 2, alpha = 0.8) +
+  scale_color_identity() +
+  labs(x = "Team", y = "resids") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+resids2 <- swingmodel3$residuals
+ggplot(df, aes(x = team, y = swingmodel3[["residuals"]], color = team_color)) +
+  geom_jitter(width = 0.15, height = 0, size = 2, alpha = 0.8) +
+  scale_color_identity() +
+  labs(x = "Team", y = "resids") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+plot(swingmodel2)
+swing2 <- subset(swing, pa > 400)
+swingmodel4 <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + oz_swing_percent, data = swing2)
+plot(swingmodel4)
+
+ggplot(swing, aes(x = team, y = swingmodel2.1[["residuals"]], color = team_color)) +
+  geom_jitter(width = 0.15, height = 0, size = 2, alpha = 0.8) +
+  scale_color_identity() +
+  labs(x = "Team", y = "resids") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+summary(swingmodel2.1)
+
+```
+
+```{r}
+top5    <- swing[order(swing$xbacon, decreasing = TRUE)[1:5], ]
+bottom5 <- swing[order(swing$xbacon)[1:5], ]
+
+top5
+bottom5
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(ggrepel)
+
+plot_extremes <- function(data, x, by = c("xbacon", "x"), n = 5,
+                          name_col = names(data)[1], show_all = FALSE) {
+  by <- match.arg(by)
+  rank_var <- if (by == "xbacon") "xbacon" else x
+  
+  top    <- data %>% slice_max(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Top")
+  bottom <- data %>% slice_min(.data[[rank_var]], n = n, with_ties = FALSE) %>% mutate(group = "Bottom")
+  ext    <- bind_rows(top, bottom)
+  
+  p <- ggplot()
+  if (show_all) {
+    p <- p + geom_point(data = data, aes(x = .data[[x]], y = xbacon), color = "grey80")
+  }
+  
+  p +
+    geom_point(data = ext, aes(x = .data[[x]], y = xbacon, color = group), size = 3) +
+    geom_text_repel(data = ext,
+                    aes(x = .data[[x]], y = xbacon, label = .data[[name_col]], color = group),
+                    size = 3.5, show.legend = FALSE) +
+    scale_color_manual(values = c(Top = "#1b7837", Bottom = "#b2182b")) +
+    labs(x = x, y = "xBACON", color = NULL,
+         title = paste0("Top and bottom ", n, " by ", if (by == "xbacon") "xBACON" else x)) +
+    theme_minimal()
+}
+
+# Top/bottom 5 by xBACON, plotted against any x variable
+plot_extremes(swing, "exit_velocity_avg", by = "xbacon")
+
+# Top/bottom 5 by that x variable instead
+plot_extremes(swing, "exit_velocity_avg", by = "x", show_all = TRUE)
+
+# Optional: also show every other player as faint grey points for context
+plot_extremes(swing, "avg_swing_speed", by = "x", show_all = TRUE)
+
+plot_extremes(swing, "vertical_swing_path", by = "x", show_all = TRUE)
+plot_extremes(swing, "attack_direction", by = "x", show_all = TRUE)
+plot_extremes(swing, "avg_swing_length", by = "x", show_all = TRUE)
+plot_extremes(swing, "oz_swing_percent", by = "x", show_all = TRUE)
+plot_extremes(swing, "ideal_angle_rate", by = "x", show_all = TRUE)
+```
+
+```{r}
+summary(swingmodel5)
+```
+
+```{r}
+library(estimatr)
+swingmodel6 <- lm_robust(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + I(exit_velocity_avg^2) + oz_swing_percent + avg_swing_speed, data = swing, clusters = team)
+
+summary(swingmodel6)
+```
+
+```{}
+```
+
+```{r}
+plot(swingmodel5)
+```
