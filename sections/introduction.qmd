@@ -18,31 +18,31 @@ There are an overwhelming number of predictors that are included in the data set
 
 The main regressors we want to investigate are: 
 
-- **Average swing speed** – the average speed that the barrel of the bat is traveling at the peak of a batter’s swing 
+- **Average swing speed** – the average speed that the barrel of the bat is traveling at the peak of a batter’s swing. 
 
 <!-- -->
 
-- **Swing length** – the average length of the path the barrel of a player’s bat travels during his swing 
+- **Swing length** – the average length of the path the barrel of a player’s bat travels during his swing. 
 
 <!-- -->
 
-- **Attack angle** – the average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground 
+- **Attack angle** – the average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground. 
 
 <!-- -->
 
-- **Attack direction** – the average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field 
+- **Attack direction** – the average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field. 
 
 <!-- -->
 
-- **Ideal angle rate** – the percentage of the time a player hit the ball when the attack angle was between 5-20o. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service) 
+- **Ideal angle rate** – the percentage of the time a player hit the ball when the attack angle was between 5-20o. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service). 
 
 <!-- -->
 
-- **Vertical swing path** – “The vertical angular orientation of the "plane" of the swing, as compared to the ground, defined by the path of the bat in the 40 ms prior to contact, which approximates a slice of a flat disc in shape” (baseballsavant.com) 
+- **Vertical swing path** – “The vertical angular orientation of the "plane" of the swing, as compared to the ground, defined by the path of the bat in the 40 ms prior to contact, which approximates a slice of a flat disc in shape” (baseballsavant.com). 
 
 <!-- -->
 
-- **Chase rate** – the percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball 
+- **Chase rate** – the percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball. 
 
 <!-- -->
 
@@ -50,8 +50,8 @@ The main regressors we want to investigate are: 
 
 <!-- -->
 
-- **Exit velocity** – The average speed the ball travels off a player’s bat immediately after a hit 
+- **Exit velocity** – The average speed the ball travels off a player’s bat immediately after a hit. 
 
 <!-- -->
 
-- **Player age** – A final addition to the data set that could have interesting interactions with xBACON 
+- **Player age** – A final addition to the data set that could have interesting interactions with xBACON. 

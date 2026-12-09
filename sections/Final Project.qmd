@@ -1,0 +1,160 @@
+---
+title: "STAT 5100/6100"
+subtitle: "Final Project"
+author: "Logan Groneman"
+date: "today"
+format:
+  pdf:
+    self-contained: true
+    theme: cosmo
+    toc: false
+    number-sections: false
+    code-fold: true
+    code-tools: true
+    code-copy: hover
+    df-print: paged
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+  cache: false
+---
+
+```{r}
+baseball <- read.csv("C:/Users/lcg05/OneDrive/College/Fall 2026/stat5100/Final Project/baseball_data.csv")
+library(car)
+```
+
+```{r}
+model_inf <- lm(xbacon ~ attack_direction + avg_swing_length + ideal_angle_rate + vertical_swing_path + exit_velocity_avg + I(exit_velocity_avg^2) + oz_swing_percent + avg_swing_speed, data = baseball)
+plot(model_inf)
+anova(model_inf)
+```
+
+# Diagnostics and Assumptions
+
+## Linearity and Constant Variance
+
+```{r}
+par(mfrow = c(1, 2))
+ex_vel_bac <- lm(xbacon ~ exit_velocity_avg, data= baseball)
+plot(ex_vel_bac, which= 1, main= "Exit Velocity Avg")
+ex_velsq_bac <- lm(xbacon ~ I(exit_velocity_avg^2), data= baseball)
+plot(ex_velsq_bac, which= 1, main= "(Exit Velocity Avg)^2")
+```
+
+When initially looking at the residual vs. fitted plot for average exit velocity, there looks to be a slight curvature to the variance, which would suggest a transformation may need to be performed. However, after squaring average exit velocity, there does not look to be really any change between the two residual vs. fitted plots.
+
+```{r}
+anova(ex_vel_bac, ex_velsq_bac)
+anova(ex_vel_bac)
+anova(ex_velsq_bac)
+```
+
+```{r}
+par(mfrow = c(2,3))
+att_dir_bac <- lm(xbacon ~ attack_direction, data= baseball)
+plot(att_dir_bac, which= 1, main= "Attack Direction")
+
+swing_speed_bac <- lm(xbacon ~ avg_swing_speed, data= baseball)
+plot(swing_speed_bac, which= 1, main= "Avg Swing Speed")
+
+swing_lgth_bac <- lm(xbacon ~ avg_swing_length, data= baseball)
+plot(swing_lgth_bac, which= 1, main= "Avg Swing Length")
+
+swing_pth_bac <- lm(xbacon ~ vertical_swing_path, data= baseball)
+plot(swing_pth_bac, which= 1, main= "Vertical Swing Path")
+
+angle_rt_bac <- lm(xbacon ~ ideal_angle_rate, data= baseball)
+plot(angle_rt_bac, which= 1, main= "Ideal Angle Rate")
+
+oz_pct_bac <- lm(xbacon ~ oz_swing_percent, data= baseball)
+plot(oz_pct_bac, which= 1, main= "Oz Swing Percent")
+```
+
+The remaining covariates in the model look to have pretty constant variance. No other transformations will be necessary.
+
+## Checking Normality
+
+```{r}
+par(mfrow = c(1,2))
+shapiro.test(residuals(model_inf))
+
+mod_res <- rstudent(model_inf)
+
+qqnorm(mod_res, main= "Normal Q-Q plot of studentized residuals")
+qqline(mod_res, lwd= 2, col= "red")
+
+hist(mod_res, breaks= 25, freq= FALSE, main= "Studentized residuals", xlab= "Residual")
+```
+
+Consider, initially, the Shapiro-Wilk Test. With a p-value of $0.2$, and an $\alpha = 0.05$, we fail to reject the null, which suggests that there is not significant evidence showing that the model residuals are not normal. Additionally, when looking at the Q-Q Plot, the tails that deviate the most are in the extreme tails. And even at that, the histogram shows that the model residuals look to be approximately normal.
+
+## Independence
+
+These data are not completely independent. There is slight influence with players being on certain teams, or each ballpark that they play in. However, with how many observations that have taken place, we will assume that each data point is independent from one another.
+
+## Multicollinearity
+
+```{r}
+vif(model_inf)
+```
+
+Each Variance Inflation Factor range from $1$ to $1.5$ with average swing speed being more on the higher end with a VIF of $2.917$, so there looks to be some moderate correlation between the predictors. Because Exit Velocity Avg and Exit Velocity Avg squared come from the same predictor, they are highly correlated. This is not much of a surprise.
+
+## Outliers and Influence
+
+```{r}
+# Define n (number of observations) and p (number of coefficients, incl. intercept)
+n <- nobs(model_inf)
+p <- length(coef(model_inf))
+
+# ---- Cook's distance ----
+cooks_vals <- cooks.distance(model_inf)
+cooks_threshold <- 4 / n
+
+cooks_threshold
+cooks_vals[cooks_vals > cooks_threshold]
+
+# Cook's distance plot with the threshold line
+plot(model_inf, which = 4)
+abline(h = cooks_threshold, lty = 2)
+
+# ---- Leverage (hat values) ----
+h_vals <- hatvalues(model_inf)
+h_threshold <- 2 * p / n
+
+h_threshold
+h_vals[h_vals > h_threshold]
+
+# ---- Studentized residuals (outliers in y) ----
+r_vals <- rstudent(model_inf)
+r_vals[abs(r_vals) > 3]
+```
+
+```{r}
+flag_idx <- as.numeric(names(cooks_vals[cooks_vals > cooks_threshold]))
+baseball[flag_idx, c("last_name..first_name", "xbacon", "exit_velocity_avg")]
+```
+
+Above is a list of every player that exceeds Cook's Distance. There does not look to be any signs of errors in the data. With a Cook's Distance theshold of $0.01108$, there are 21 players that were flagged for exceeding that threshold; however, the largest Cook's Distance for any player was that of about $0.03$. This is not enough of a concern to remove any of the observations from the dataset, so we will continue with all 361 players.
+
+# Model Revision Strategy
+
+Upon further inquiry, we added Average Swing Speed to the final inference model. This looked to be a good addition for the model fit because it showed to have an effect on xbacon. After looking at Cook's Distance and the 21 flagged observations, none were removed because the largest value was approximately $0.03$. There also were no signs of an error in the data entry. The final inference model that we will continue our research with will be:
+
+$$xBACON = \beta_0 + \beta_1(SwingSpeed) + \beta_2(AttackDirection) + \beta_3(SwingLength) + \beta_4(VerticalSwingPath) + \beta_5(EV) + \beta_6(EV^2) + \beta_7(IdealAngleRate) + \beta_8(ChaseRate) + \epsilon$$
+
+## Methods
+
+When considering diagnostics for the model, we analyzed linearity and constant variance, normality, independence, multicollinearity, and outliers and influence. We looked at residual vs. fitted plots to determine if individual predictors had constant variance, or if a transformation was needed. A Shapiro-Wilk test was performed, along with looking at a QQ-Plot and histogram of the full model to understand if the data is approximately normal. Afterwards, we looked to see if there was independence in the data. Though there may be some influence regarding difference between teams, because there have been a large amount of observations produced, it is not a great enough influence to worry about it. Therefore, we will treat the observations in the model as independent. Continuing on, we looked at VIF to determine multicollinearity. And finally, for outliers and influence, we took into account Cook's Distance. From these diagnostics, we determined that the model that was decided beforehand is still a good fit--no further transformations or removal of observations were performed.
+
+## Results
+Consider each residual vs. fitted plot. The only concern that seemed like it was important to address was the slight pattern in the exit velocity. Though there was not much change when squaring exit velocity, we decided to include both the original exit velocity and the squared transformation in the final inference model. The rest of the residual vs. fitted plots look to show constant variance for each predictor variable. Regarding normality of the inference model, a Shapiro-Wilk test was performed. This produced $W= 0.99448$ and a p-value of $0.2$, which means that we fail to reject the null. This suggests that there is not significant evidence showing that the model residuals are not normal. Additionally, when looking at the Q-Q Plot, the tails that deviate the most are in the extreme tails. And even at that, the histogram of the studentized residuals shows that they likely follow a normal distribution. When looking at the VIF to determine multicollinearity, each predictor's VIF ranges from between $1$ to $3.0$ with average swing speed being more on the higher end with a VIF of $2.917$. There looks to be some moderate correlation between predictors, but nothing to be concerned about. Because Exit Velocity Avg and (Exit Velocity Avg)^2 come from the same predictor, they are highly correlated. This is not much of a surprise. Regarding Cook's Distance to determine high leverage observations, the theshold is $0.01108$. $21$ of the observations were flagged because of exceeding that threshold; however, the largest Cook's Distance for any player was that of about $0.03$. This is not enough of a concern to remove any of the observations from the dataset, so we will continue with all 361 players. We also looked over the data, and there did not look to be any errors in the data entry.
+
+
+
+
+
+
