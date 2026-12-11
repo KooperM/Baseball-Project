@@ -9,7 +9,7 @@ editor: visual
 We conclude that most variables in our data set are significantly associated with the quality of an MLB batter's batted balls, measured by *xBACON*. The variables we found not significant are *age, swing length,* and *ideal angle rate*. *Age* was evaluated during model selection and dropped from the final model (see Methods). Below are the final inferential model results.
 
 |                     | Estimate | Std. Error | t-value | P(\>\|t\|) | CI Lower | CI Upper |
-|-----------|-----------|-----------|-----------|:---------:|:---------:|-----------|
+|---------------------|----------|------------|---------|:----------:|:--------:|----------|
 | Intercept           | 3.50550  | .939001    | 3.73    |  .001717   | 1.52054  | 5.490557 |
 | Attack direction    | .001029  | .000236    | 4.36    |  .000181   | .000544  | .0015139 |
 | Swing Length        | -.004386 | .004002    | -1.10   |  .283671   | -.012631 | .0038606 |

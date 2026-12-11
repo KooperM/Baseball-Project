@@ -22,29 +22,29 @@ In 2015, Statcast, MLB’s official data collecting system, was introduced to al
 
 The problems we have decided to tackle through regression analysis are the following: which swing mechanics are significantly associated with the quality of a hit, and what is the direction and size of each association, holding the others constant, and how accurately can a model built on these swing mechanics predict hit quality for hitters not used to fit it? 
 
-The response for this must be something that measures the quality of a hit. The statistic we believe best captures this is called “xBACON”, Expected Batting Average with Contact. Every time a player hits the ball, the hit is assigned an expected hit percentage, based on its speed, location, and other data. All these percentages are summed up and then divided by the total number of times the player put the ball in play in the season. A “hit” is only awarded to a player if they put the ball in play and don’t get out, while “making contact” or “putting the ball in play” is the preferred way to talk about any ball that gets hit in a game. Each player’s xBACON represents the percentage of time the player makes contact that the play will result in a hit, and the player will end up on base (or hitting a home run). A good xBACON for a player is typically between .300 and .400, with lows averaging around .200. 
+The response for this must be something that measures the quality of a hit. The statistic we believe best captures this is called “xBACON”, Expected Batting Average with Contact. Every time a player hits the ball, the hit is assigned an expected hit percentage, based on its speed, location, and other data. All these percentages are summed up and then divided by the total number of times the player put the ball in play in the season. A “hit” is only awarded to a player if they put the ball in play and don’t get out, while “making contact” or “putting the ball in play” is the preferred way to talk about any ball that gets hit in a game. Each player’s xBACON represents the percentage of time the player makes contact that the play will result in a hit, and the player will end up on base (or hitting a home run). A good xBACON for a player is typically between $0.300$ and $0.400$, with lows averaging around $0.200$. 
 
 There are an overwhelming number of predictors that are included in the data set. We have identified ten that would potentially have some effect on xBACON. Half of the stats relate to pitching, the type of hit achieved, and various percentages calculated using that information. We have decided to rule those out as irrelevant to our research question. Another large group are data that are calculated using the metrics we have chosen, so we will be removing them as to not overfit our model. 
 
 The main regressors we want to investigate are: 
 
-- **Average swing speed** – the average speed that the barrel of the bat is traveling at the peak of a batter’s swing. 
+- **Average swing speed** – The average speed that the barrel of the bat is traveling at the peak of a batter’s swing. 
 
 <!-- -->
 
-- **Swing length** – the average length of the path the barrel of a player’s bat travels during his swing. 
+- **Swing length** – The average length of the path the barrel of a player’s bat travels during his swing. 
 
 <!-- -->
 
-- **Attack angle** – the average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground. 
+- **Attack angle** – The average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground. 
 
 <!-- -->
 
-- **Attack direction** – the average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field. 
+- **Attack direction** – The average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field. 
 
 <!-- -->
 
-- **Ideal angle rate** – the percentage of the time a player hit the ball when the attack angle was between 5-20o. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service). 
+- **Ideal angle rate** – The percentage of the time a player hit the ball when the attack angle was between $5-20^\circ$. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service).
 
 <!-- -->
 
@@ -52,11 +52,11 @@ The main regressors we want to investigate are: 
 
 <!-- -->
 
-- **Chase rate** – the percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball. 
+- **Chase rate** – The percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball. 
 
 <!-- -->
 
-- **Pull rate** – the percentage of time a player puts the ball in play by “pulling” the ball towards themselves; a lefty will pull the ball towards right field, a right-handed player towards left. 
+- **Pull rate** – The percentage of time a player puts the ball in play by “pulling” the ball towards themselves; a lefty will pull the ball towards right field, a right-handed player towards left. 
 
 <!-- -->
 
@@ -90,7 +90,7 @@ where $X_{ij}$ denotes predictor $j$ for player $i$. OLS estimates the condition
 
 ### Linearity and Constant Variance
 
-Residual-versus-fitted and residual-versus-predictor plots with LOWESS curves were used to assess curvature and changes in residual spread. We also performed Brown–Forsythe tests using MLB team as the grouping variable. The test compares absolute deviations from each team's median residual, with equal variance across teams as the null hypothesis. This is an approximate diagnostic for team-level variance differences, not a general test of constant variance across all predictor values.
+Residual-versus-fitted and residual-versus-predictor plots with LOESS curves were used to assess curvature and changes in residual spread. We also performed Brown–Forsythe tests using MLB team as the grouping variable. The test compares absolute deviations from each team's median residual, with equal variance across teams as the null hypothesis. This is an approximate diagnostic for team-level variance differences, not a general test of constant variance across all predictor values.
 
 ### Normality
 
@@ -450,9 +450,9 @@ kable(
 )
 ```
 
-Removing age, attack angle, and pull percentage did not significantly reduce fit ($p=0.1113$). Comparisons with Models 2 and 3 both produced p-values below 0.0001, supporting the retention of swing speed and exit velocity even when the other is included.
+Removing age, attack angle, and pull percentage did not significantly reduce fit ($p=0.1113$). Comparisons with Models 2 and 3 both produced p-values below $0.0001$, supporting the retention of swing speed and exit velocity even when the other is included.
 
-Several VIFs also decreased. Attack direction's VIF fell from 2.126 to 1.246, and Model 4's largest VIF was 2.911 for average swing speed. We preferred Model 4 because it retained most of the explanatory power of the full model while using fewer predictors.
+Several VIFs also decreased. Attack direction's VIF fell from $2.126$ to $1.246$, and Model 4's largest VIF was $2.911$ for average swing speed. We preferred Model 4 because it retained most of the explanatory power of the full model while using fewer predictors.
 
 ### Model 5: Adding a Quadratic Exit Velocity Term
 
@@ -542,7 +542,7 @@ anova_quad5 <- anova(
 )
 ```
 
-Adding a quadratic exit velocity term to Model 2 increased its $R^2$ from 0.6203 to approximately 0.6339. However, adding both swing speed and the quadratic term, as in Model 5, increased the $R^2$ to 0.6580.
+Adding a quadratic exit velocity term to Model 2 increased its $R^2$ from $0.6203$ to approximately $0.6339$. However, adding both swing speed and the quadratic term, as in Model 5, increased the $R^2$ to $0.6580$.
 
 ```{r}
 #| tbl-cap: "Partial F-tests examining the quadratic exit velocity term and swing speed."
@@ -716,7 +716,7 @@ kable(
 )
 ```
 
-Model 4 recovered most of the explanatory power lost in Models 2 and 3. Model 5 had the highest $R^2$ (0.6580) and adjusted $R^2$ (0.6502), and the lowest RSE (0.01801). We therefore selected Model 5.
+Model 4 recovered most of the explanatory power lost in Models 2 and 3. Model 5 had the highest $R^2$ $(0.6580)$ and adjusted $R^2$ $(0.6502)$, and the lowest RSE $(0.01801)$. We therefore selected Model 5.
 
 ## Model Diagnostics
 
@@ -1980,19 +1980,19 @@ The reported cross-validation performance is comparative rather than independent
 
 We conclude that most variables in our data set are significantly associated with the quality of an MLB batter's batted balls, measured by *xBACON*. The variables we found not significant are *age, swing length,* and *ideal angle rate*. *Age* was evaluated during model selection and dropped from the final model (see Methods). Below are the final inferential model results.
 
-|                     | Estimate | Std. Error | t-value | P(\>\|t\|) | CI Lower | CI Upper |
+|   | Estimate | Std. Error | t-value | P(\>\|t\|) | CI Lower | CI Upper |
 |-----------|-----------|-----------|-----------|:---------:|:---------:|-----------|
-| Intercept           | 3.50550  | .939001    | 3.73    |  .001717   | 1.52054  | 5.490557 |
-| Attack direction    | .001029  | .000236    | 4.36    |  .000181   | .000544  | .0015139 |
-| Swing Length        | -.004386 | .004002    | -1.10   |  .283671   | -.012631 | .0038606 |
-| Ideal Angle Rate    | -.000275 | .000150    | -1.84   |  .080493   | -.000587 | .0000365 |
-| Vertical Swing Path | .001856  | .000227    | 8.19    | \<.000001  | .0013854 | .0023266 |
-| Exit Velocity       | -.084647 | .021180    | -4.00   |  .000969   | -.129405 | -.039889 |
-| (Exit Velocity)^2^  | .000519  | .000119    | 4.35    |  .000447   | .0002669 | .0007702 |
-| Chase Rate          | .000344  | .000152    | 2.27    |  .032023   | .0000319 | .0006554 |
-| Swing Speed         | .003064  | .000663    | 4.62    |  .000113   | .0016948 | .0044330 |
+| Intercept | 3.50550 | 0.939001 | 3.73 | 0.001717 | 1.52054 | 5.490557 |
+| Attack direction | 0.001029 | 0.000236 | 4.36 | 0.000181 | 0.000544 | 0.0015139 |
+| Swing Length | -0.004386 | 0.004002 | -1.10 | 0.283671 | -0.012631 | 0.0038606 |
+| Ideal Angle Rate | -0.000275 | 0.000150 | -1.84 | 0.080493 | -0.000587 | 0.0000365 |
+| Vertical Swing Path | 0.001856 | 0.000227 | 8.19 | \<0.000001 | 0.0013854 | 0.0023266 |
+| Exit Velocity | -0.084647 | 0.021180 | -4.00 | 0.000969 | -0.129405 | -0.039889 |
+| (Exit Velocity)^2^ | 0.000519 | 0.000119 | 4.35 | 0.000447 | 0.0002669 | 0.0007702 |
+| Chase Rate | 0.000344 | 0.000152 | 2.27 | 0.032023 | 0.0000319 | 0.0006554 |
+| Swing Speed | 0.003064 | 0.000663 | 4.62 | 0.000113 | 0.0016948 | 0.0044330 |
 
-: *Inference model, standard errors clustered by team, n = 361,* $R^2$ = *.658*
+: *Inference model, standard errors clustered by team,* $n = 361$*,* $R^2 = .658$
 
 ```{r}
 #| echo: false
@@ -2043,7 +2043,7 @@ As seen above, *exit velocity* is positively correlated with *xBACON*. Below is 
 | Metric                       | Top 5 (Exit Velocity) | Bottom 5 |
 |------------------------------|-----------------------|----------|
 | Home Runs (2026)             | 133                   | 23       |
-| *xBACON* Average (2026)      | .406                  | .277     |
+| *xBACON* Average (2026)      | 0.406                 | 0.277    |
 | All-Star Selections (Career) | 8                     | 0        |
 | Silver Sluggers (Career)     | 4                     | 0        |
 | MVP Awards (Career)          | 1                     | 0        |
@@ -2063,7 +2063,7 @@ When plotting swing speed against *xBACON*, we see similar correlation. Fans of 
 | Metric                       | Top 5 (Swing Speed) | Bottom 5 |
 |------------------------------|---------------------|----------|
 | Home Runs (2026)             | 133                 | 17       |
-| *xBACON* Average (2026)      | .370                | .290     |
+| *xBACON* Average (2026)      | 0.370               | 0.290    |
 | All-Star Selections (Career) | 4                   | 7        |
 | Silver Sluggers (Career)     | 2                   | 2        |
 | MVP Awards (Career)          | 0                   | 0        |
@@ -3817,3 +3817,5 @@ plot_top_bottom(swing, "vertical_swing_path")
 # Contributions
 
 Kooper Meier: Wrote all of the predictive results and methods and compiled everyone's work into a coherent qmd.
+
+Logan Groneman: Examined and interpreted the diagnostics and assumptions for the inferential model, and prepared group meetings.

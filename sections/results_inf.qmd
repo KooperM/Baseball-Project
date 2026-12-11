@@ -57,7 +57,7 @@ Influential observations can arise from a combination of high leverage and large
 ### Final Inferential Model
 
 | Predictor | Estimate | Std. Error | $t$-value | $P(>\lvert t\rvert)$ | CI Lower | CI Upper |
-|:----------|----------:|----------:|----------:|----------:|----------:|----------:|
+|:---|---:|---:|---:|---:|---:|---:|
 | Intercept | 3.50550 | 0.939001 | 3.73 | 0.001717 | 1.52054 | 5.490557 |
 | Attack Direction | 0.001029 | 0.000236 | 4.36 | 0.000181 | 0.000544 | 0.0015139 |
 | Swing Length | -0.004386 | 0.004002 | -1.10 | 0.283671 | -0.012631 | 0.0038606 |
