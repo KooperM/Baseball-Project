@@ -1,15 +1,3819 @@
 ---
-title: "Swing Mechanics vs Contact Quality in MLB (2026)"
-format: pdf
+title: "Swing Mechanics and Contact Quality in The MLB"
+author: "Kooper Meier, Briggs Rober, Logan Groneman, & Caden Thal"
+format:
+  pdf:
+    fig-width: 9
+    fig-height: 7
+    geometry: margin=1in
+    fontsize: 11pt
 editor: visual
+execute:
+  echo: false
+  warning: false
+  message: false
 ---
 
-# Introduction
+# Introduction 
+
+Since the early 2000’s, baseball has been evolving. New technology allows for the tracking of metrics “Shoeless Joe” Jackson could’ve never dreamed of measuring. As kids who grew up watching Moneyball mature, they realize that these data are essential to understanding the sport. 
+
+In 2015, Statcast, MLB’s official data collecting system, was introduced to all thirty stadiums in the league. In 2024, it received a major upgrade that allowed for the tracking of “advanced analytics”, metrics that require extreme precision to measure. With this, statistical analysis began to soar. Now, with the help of data collected and digested by baseballsavant.com, we hope to join the wave of baseball and stats nerds alike to pick apart this feast of information to help understand what most contributes to success in America’s favorite pass time. 
+
+The problems we have decided to tackle through regression analysis are the following: which swing mechanics are significantly associated with the quality of a hit, and what is the direction and size of each association, holding the others constant, and how accurately can a model built on these swing mechanics predict hit quality for hitters not used to fit it? 
+
+The response for this must be something that measures the quality of a hit. The statistic we believe best captures this is called “xBACON”, Expected Batting Average with Contact. Every time a player hits the ball, the hit is assigned an expected hit percentage, based on its speed, location, and other data. All these percentages are summed up and then divided by the total number of times the player put the ball in play in the season. A “hit” is only awarded to a player if they put the ball in play and don’t get out, while “making contact” or “putting the ball in play” is the preferred way to talk about any ball that gets hit in a game. Each player’s xBACON represents the percentage of time the player makes contact that the play will result in a hit, and the player will end up on base (or hitting a home run). A good xBACON for a player is typically between .300 and .400, with lows averaging around .200. 
+
+There are an overwhelming number of predictors that are included in the data set. We have identified ten that would potentially have some effect on xBACON. Half of the stats relate to pitching, the type of hit achieved, and various percentages calculated using that information. We have decided to rule those out as irrelevant to our research question. Another large group are data that are calculated using the metrics we have chosen, so we will be removing them as to not overfit our model. 
+
+The main regressors we want to investigate are: 
+
+- **Average swing speed** – the average speed that the barrel of the bat is traveling at the peak of a batter’s swing. 
+
+<!-- -->
+
+- **Swing length** – the average length of the path the barrel of a player’s bat travels during his swing. 
+
+<!-- -->
+
+- **Attack angle** – the average vertical angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the ground. 
+
+<!-- -->
+
+- **Attack direction** – the average horizontal angle of the direction that the “sweet spot” of the bat is traveling as it hits the ball, relative to the imaginary line shooting out perpendicular to home plate into center field. 
+
+<!-- -->
+
+- **Ideal angle rate** – the percentage of the time a player hit the ball when the attack angle was between 5-20o. This is the “ideal” angle to hit a ball, as determined by Statcast (the MLB’s stat tracking service). 
+
+<!-- -->
+
+- **Vertical swing path** – “The vertical angular orientation of the "plane" of the swing, as compared to the ground, defined by the path of the bat in the 40 ms prior to contact, which approximates a slice of a flat disc in shape” (baseballsavant.com). 
+
+<!-- -->
+
+- **Chase rate** – the percentage of time a player swings at a ball outside of the strike zone, “chasing” the ball. 
+
+<!-- -->
+
+- **Pull rate** – the percentage of time a player puts the ball in play by “pulling” the ball towards themselves; a lefty will pull the ball towards right field, a right-handed player towards left. 
+
+<!-- -->
+
+- **Exit velocity** – The average speed the ball travels off a player’s bat immediately after a hit. 
+
+<!-- -->
+
+- **Player age** – A final addition to the data set that could have interesting interactions with xBACON. 
 
 # Methods
 
-# Inferential Results
+## Data Preprocessing
 
-# Predictive Results
+The Baseball Savant dataset contains one observation per player, with season-level measurements for 361 MLB hitters in 2026. We used xBACON as the response and the ten predictors defined in the Introduction. Player name, player ID, and year were excluded from both regression models; team membership was retained only for diagnostic purposes. We checked for missing values and found none in the prepared dataset. The predictive analysis used complete cases. Variables were retained in their original units for inference.
 
-# Discussion/Conclusion
+## Exploratory Analysis
+
+We examined scatterplots and correlations to assess the direction, strength, and shape of relationships among the variables. Correlations were used to identify overlapping predictor information, not as an automatic criterion for removal. For inference, we favored measurements that directly describe the swing; for prediction, we evaluated whether shrinkage improved accuracy empirically.
+
+## Inferential Model Construction
+
+We began with an ordinary least squares (OLS) model containing all ten predictors:
+
+$$
+xBACON_i=\beta_0+\sum_{j=1}^{10}\beta_j X_{ij}+\epsilon_i,
+$$
+
+where $X_{ij}$ denotes predictor $j$ for player $i$. OLS estimates the conditional mean of xBACON given the predictors. All ten variables were initially considered because of their relevance to the research question described in the Introduction.
+
+## Diagnostics and Assumptions
+
+### Linearity and Constant Variance
+
+Residual-versus-fitted and residual-versus-predictor plots with LOWESS curves were used to assess curvature and changes in residual spread. We also performed Brown–Forsythe tests using MLB team as the grouping variable. The test compares absolute deviations from each team's median residual, with equal variance across teams as the null hypothesis. This is an approximate diagnostic for team-level variance differences, not a general test of constant variance across all predictor values.
+
+### Normality
+
+We assessed normality using the Shapiro-Wilk test, a normal Q-Q plot, and a histogram of studentized residuals. The graphical diagnostics were used to distinguish substantial departures from normality from deviations limited to the tails.
+
+### Multicollinearity
+
+Variance inflation factors (VIFs) were calculated across model specifications to assess inflation in coefficient variances. The linear and quadratic exit velocity terms were considered jointly because their correlation is inherent to the polynomial specification.
+
+### Outliers and Influential Observations
+
+Observations were screened using Cook's distance greater than $4/n$, leverage greater than $3p/n$, and absolute studentized residuals greater than three, where $n$ is the sample size and $p$ is the number of coefficients including the intercept.
+
+### Independence
+
+Residuals were plotted by team, and team-specific residual standard deviations were compared. OLS inference assumes independent errors with constant variance; potential departures were treated as limitations rather than corrected.
+
+## Model Revision Strategy
+
+We considered predictor relevance, overlap between measurements, statistical significance, and model fit when comparing reduced models. Partial F-tests evaluated whether removing groups of terms significantly reduced fit. Residual patterns motivated consideration of a quadratic exit velocity term, with the linear term retained to preserve model hierarchy. We used a significance level of $\alpha=0.05$ for inferential tests.
+
+## Predictive Model Construction
+
+Four candidate models were considered: the training-set mean, linear OLS with all ten predictors, quadratic OLS with all ten predictors and squared exit velocity, and Ridge regression with the same quadratic flexibility. The mean model serves as a baseline. Unlike inference, predictive model construction does not require each predictor to be individually significant.
+
+Ridge regression minimizes the penalized objective
+
+$$
+\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat y_i)^2+
+\lambda\sum_{j=1}^{p}\beta_j^2.
+$$
+
+Here $\lambda$ controls shrinkage; $\lambda=0$ corresponds to OLS. Shrinkage may improve predictive accuracy by reducing variance at the cost of bias.
+
+## Model Evaluation
+
+### Inferential Model Evaluation
+
+Model fit was compared using $R^2$, adjusted $R^2$, and residual standard error (RSE). Along with the coefficient estimates, we included OLS standard errors and 95% confidence intervals.
+
+### Predictive Model Evaluation
+
+All candidates were evaluated using the same random five-fold validation. Ridge's penalty parameter was selected by minimizing cross-validated mean squared error.
+
+We calculated out-of-sample RMSE, MAE, and cross-validated $R^2$ relative to the training-mean baseline. RMSE was the primary selection criterion because it penalizes large errors; MAE measures the average absolute error, and cross-validated $R^2$ quantifies the reduction in squared error relative to the baseline.
+
+## Final Model Specifications
+
+### Final Inferential Model
+
+The selected inferential model is
+
+$$
+\begin{aligned}
+xBACON_i=\;&\beta_0+\beta_1 AttackDirection_i+\beta_2 SwingLength_i\\
+&+\beta_3 IdealAngleRate_i+\beta_4 VerticalSwingPath_i\\
+&+\beta_5 EV_i+\beta_6 EV_i^2+\beta_7 ChaseRate_i\\
+&+\beta_8 SwingSpeed_i+\epsilon_i.
+\end{aligned}
+$$
+
+For a predictor represented only by a linear term, its coefficient estimates the change in expected xBACON per unit increase, holding the other predictors constant. For exit velocity, the rate of change is $\beta_5+2\beta_6 EV$.
+
+### Final Predictive Model
+
+The regression candidates have the form
+
+$$
+\widehat{xBACON}_i=\hat\beta_0+\sum_{j=1}^{10}\hat\beta_j X_{ij}+\hat\beta_{11} EV_i^2
+$$
+
+The selected model's coefficients and predictive performance are reported in Results.
+
+# The Inferential Model Results
+
+```{r}
+#| include: false
+
+library(car)
+library(ggplot2)
+library(corrplot)
+library(broom)
+library(knitr)
+
+inferential_data_path <- "baseball_data.csv"
+
+if (!file.exists(inferential_data_path)) {
+  inferential_data_path <- "../baseball_data.csv"
+}
+
+swing <- read.csv(
+  inferential_data_path,
+  check.names = FALSE
+)
+
+options(knitr.kable.NA = "-")
+
+set.seed(123)
+
+predictors <- c(
+  "player_age",
+  "avg_swing_speed",
+  "avg_swing_length",
+  "attack_angle",
+  "attack_direction",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "pull_percent"
+)
+```
+
+## Model Selection
+
+### Model 1: Full Model
+
+```{r}
+#| include: false
+
+swingmodel <- lm(
+  xbacon ~ player_age +
+    attack_direction +
+    avg_swing_speed +
+    avg_swing_length +
+    attack_angle +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent +
+    pull_percent,
+  data = swing
+)
+
+model1_summary <- summary(swingmodel)
+
+model1_vif <- vif(swingmodel)
+```
+
+```{r}
+#| tbl-cap: "Coefficient estimates, p-values, and VIFs for the full inferential model."
+
+model1_results <- tidy(swingmodel)
+
+model1_table <- data.frame(
+  Predictor = c(
+    "Intercept",
+    "Player Age",
+    "Attack Direction",
+    "Swing Speed",
+    "Swing Length",
+    "Attack Angle",
+    "Ideal Angle Rate",
+    "Vertical Swing Path",
+    "Exit Velocity",
+    "Chase Rate",
+    "Pull Percentage"
+  ),
+
+  Estimate = model1_results$estimate,
+
+  P_Value = format.pval(
+    model1_results$p.value,
+    digits = 4,
+    eps = 0.000001
+  ),
+
+  VIF = c(
+    NA,
+    unname(model1_vif)
+  )
+)
+
+kable(
+  model1_table,
+  digits = 5,
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Estimate",
+    "p-value",
+    "VIF"
+  ),
+  booktabs = TRUE
+)
+```
+
+The full model explains 64.87% of the variability in xBACON, with an adjusted $R^2$ of 0.6387. Player age, swing length, attack angle, ideal angle rate, and pull percentage are not significant at $\alpha=0.05$.
+
+We considered removing attack angle and pull percentage in favor of the more direct swing measurements, vertical swing path and attack direction. Age was also considered for removal. To investigate the separate contributions of swing speed and exit velocity, we fitted two reduced models.
+
+### Models 2 and 3: Exit Velocity and Swing Speed
+
+Model 2 includes exit velocity but not swing speed, while Model 3 includes swing speed but not exit velocity. Both models exclude player age, attack angle, and pull percentage.
+
+```{r}
+#| include: false
+
+# Model 2: Exit velocity without swing speed
+
+swingmodel2 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent,
+  data = swing
+)
+
+
+# Model 3: Swing speed without exit velocity
+
+swingmodel3 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    avg_swing_speed +
+    oz_swing_percent,
+  data = swing
+)
+
+model2_summary <- summary(swingmodel2)
+
+model3_summary <- summary(swingmodel3)
+
+model2_vif <- vif(swingmodel2)
+
+model3_vif <- vif(swingmodel3)
+```
+
+Model 2 had $R^2=0.6203$, compared with 0.5093 for Model 3. The larger loss of fit when exit velocity was omitted motivated the nested-model comparisons below.
+
+```{r}
+#| tbl-cap: "Partial F-tests comparing Models 2 and 3 to the full model."
+
+anova_21 <- anova(swingmodel2, swingmodel)
+
+anova_31 <- anova(swingmodel3, swingmodel)
+
+reduced_tests <- data.frame(
+  Comparison = c(
+    "Model 2 vs Model 1",
+    "Model 3 vs Model 1"
+  ),
+
+  DF = c(
+    anova_21$Df[2],
+    anova_31$Df[2]
+  ),
+
+  F_Statistic = c(
+    anova_21$F[2],
+    anova_31$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_21$`Pr(>F)`[2],
+      anova_31$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  reduced_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "DF",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+Both reduced models fit significantly worse than Model 1 ($p=0.0000172$ and $p<0.0001$, respectively). However, this is not a bad thing for an inferential model.
+
+### Model 4: Including Both Swing Speed and Exit Velocity
+
+```{r}
+#| include: false
+
+swingmodel4 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent +
+    avg_swing_speed,
+  data = swing
+)
+
+model4_summary <- summary(swingmodel4)
+
+model4_vif <- vif(swingmodel4)
+```
+
+Model 4 had $R^2=0.6426$ and adjusted $R^2=0.6355$, close to Model 1 despite having three fewer predictors.
+
+```{r}
+#| tbl-cap: "Partial F-tests comparing Model 4 to the previous models."
+
+anova_41 <- anova(swingmodel4, swingmodel)
+
+anova_24 <- anova(swingmodel2, swingmodel4)
+
+anova_34 <- anova(swingmodel3, swingmodel4)
+
+model4_tests <- data.frame(
+  Comparison = c(
+    "Model 4 vs Model 1",
+    "Model 2 vs Model 4",
+    "Model 3 vs Model 4"
+  ),
+
+  DF = c(
+    anova_41$Df[2],
+    anova_24$Df[2],
+    anova_34$Df[2]
+  ),
+
+  F_Statistic = c(
+    anova_41$F[2],
+    anova_24$F[2],
+    anova_34$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_41$`Pr(>F)`[2],
+      anova_24$`Pr(>F)`[2],
+      anova_34$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  model4_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "DF",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+Removing age, attack angle, and pull percentage did not significantly reduce fit ($p=0.1113$). Comparisons with Models 2 and 3 both produced p-values below 0.0001, supporting the retention of swing speed and exit velocity even when the other is included.
+
+Several VIFs also decreased. Attack direction's VIF fell from 2.126 to 1.246, and Model 4's largest VIF was 2.911 for average swing speed. We preferred Model 4 because it retained most of the explanatory power of the full model while using fewer predictors.
+
+### Model 5: Adding a Quadratic Exit Velocity Term
+
+```{r}
+#| include: false
+#| fig-cap: "Model 4 residuals plotted against average exit velocity."
+#| fig-width: 7
+#| fig-height: 4.5
+#| out-width: "85%"
+
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel4),
+  main = "Residuals vs Average Exit Velocity",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel4)
+  ),
+  col = "blue",
+  lwd = 2
+)
+```
+
+A parabolic shape in Model 4 residuals against exit velocity motivated adding a quadratic term to both Model 2 and Model 4.
+
+```{r}
+#| include: false
+
+# Intermediate quadratic model
+
+swingmodel2.1 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    I(exit_velocity_avg^2) +
+    oz_swing_percent,
+  data = swing
+)
+
+
+# Model 5: Model 4 with quadratic exit velocity
+
+swingmodel5 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    I(exit_velocity_avg^2) +
+    oz_swing_percent +
+    avg_swing_speed,
+  data = swing
+)
+
+model5_summary <- summary(swingmodel5)
+
+model5_vif <- vif(swingmodel5)
+
+anova_2quad <- anova(
+  swingmodel2,
+  swingmodel2.1
+)
+
+anova_45 <- anova(
+  swingmodel4,
+  swingmodel5
+)
+
+anova_quad5 <- anova(
+  swingmodel2.1,
+  swingmodel5
+)
+```
+
+Adding a quadratic exit velocity term to Model 2 increased its $R^2$ from 0.6203 to approximately 0.6339. However, adding both swing speed and the quadratic term, as in Model 5, increased the $R^2$ to 0.6580.
+
+```{r}
+#| tbl-cap: "Partial F-tests examining the quadratic exit velocity term and swing speed."
+
+quadratic_tests <- data.frame(
+  Comparison = c(
+    "Model 2 vs Quadratic Model 2",
+    "Model 4 vs Model 5",
+    "Quadratic Model 2 vs Model 5"
+  ),
+
+  F_Statistic = c(
+    anova_2quad$F[2],
+    anova_45$F[2],
+    anova_quad5$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_2quad$`Pr(>F)`[2],
+      anova_45$`Pr(>F)`[2],
+      anova_quad5$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  quadratic_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+The partial F-test comparing Models 4 and 5 gave $F=15.80$ and $p=0.0000856$, supporting the additional quadratic term. The intermediate-model comparison also supports retaining swing speed.
+
+```{r}
+#| fig-cap: "Residuals against average exit velocity before and after adding the quadratic term."
+#| fig-width: 9
+#| fig-height: 4.5
+#| out-width: "100%"
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+residual_limits <- range(
+  residuals(swingmodel4),
+  residuals(swingmodel5)
+)
+
+
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel4),
+  main = "Model 4: Linear",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  ylim = residual_limits,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel4)
+  ),
+  col = "blue",
+  lwd = 2
+)
+
+
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel5),
+  main = "Model 5: Quadratic",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  ylim = residual_limits,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel5)
+  ),
+  col = "blue",
+  lwd = 2
+)
+
+par(old_par)
+```
+
+The residual curves show only a modest visual improvement, but the partial F-test supports retaining the quadratic term.
+
+## Model Comparison
+
+```{r}
+#| tbl-cap: "Comparison of inferential model performance metrics."
+
+models <- list(
+  swingmodel,
+  swingmodel2,
+  swingmodel3,
+  swingmodel4,
+  swingmodel5
+)
+
+comparison <- data.frame(
+  Model = 1:5,
+
+  Predictors = sapply(
+    models,
+    function(m) length(coef(m)) - 1
+  ),
+
+  R2 = sapply(
+    models,
+    function(m) summary(m)$r.squared
+  ),
+
+  Adjusted_R2 = sapply(
+    models,
+    function(m) summary(m)$adj.r.squared
+  ),
+
+  RSE = sapply(
+    models,
+    function(m) summary(m)$sigma
+  )
+)
+
+kable(
+  comparison,
+  digits = c(0, 0, 4, 4, 5),
+  row.names = FALSE,
+  col.names = c(
+    "Model",
+    "Terms",
+    "$R^2$",
+    "Adjusted $R^2$",
+    "RSE"
+  ),
+  escape = FALSE,
+  booktabs = TRUE
+)
+```
+
+Model 4 recovered most of the explanatory power lost in Models 2 and 3. Model 5 had the highest $R^2$ (0.6580) and adjusted $R^2$ (0.6502), and the lowest RSE (0.01801). We therefore selected Model 5.
+
+## Model Diagnostics
+
+### Linearity and Constant Variance
+
+```{r}
+#| fig-cap: "Residuals versus fitted values for Model 5."
+#| fig-width: 7
+#| fig-height: 4.5
+#| out-width: "85%"
+
+plot(
+  swingmodel5,
+  which = 1,
+  main = "Residuals vs Fitted"
+)
+```
+
+A plot of residuals against fitted values can be used to check linearity and constant variance. Based on the plot, the residuals are centered about 0 and the variance does not change in any significant way as we move towards the right side of the graph. Therefore, these assumptions are justified.
+
+```{r}
+#| fig-cap: "Residuals of Model 5 plotted against each predictor."
+#| fig-width: 10
+#| fig-height: 9
+#| out-width: "100%"
+
+final_predictors <- c(
+  "attack_direction",
+  "avg_swing_length",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "avg_swing_speed"
+)
+
+predictor_labels <- c(
+  "Attack Direction",
+  "Average Swing Length",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Average Exit Velocity",
+  "Chase Rate",
+  "Average Swing Speed"
+)
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(3, 3),
+  mar = c(4, 4, 2, 1),
+  cex.main = 0.9,
+  cex.lab = 0.9,
+  cex.axis = 0.8
+)
+
+for (i in seq_along(final_predictors)) {
+
+  x <- swing[[final_predictors[i]]]
+
+  plot(
+    x,
+    residuals(swingmodel5),
+    main = predictor_labels[i],
+    xlab = predictor_labels[i],
+    ylab = "Residuals",
+    pch = 16,
+    cex = 0.6
+  )
+
+  abline(
+    h = 0,
+    col = "red",
+    lwd = 2
+  )
+
+  lines(
+    lowess(
+      x,
+      residuals(swingmodel5)
+    ),
+    col = "blue",
+    lwd = 2
+  )
+}
+
+par(old_par)
+```
+
+The residual plots show no substantial remaining curvature that would motivate additional transformations like we did with exit velocity.
+
+### Normality
+
+```{r}
+#| include: false
+
+shapiro_results <- shapiro.test(
+  residuals(swingmodel5)
+)
+
+shapiro_w <- round(shapiro_results$statistic, 5)
+
+shapiro_p <- round(shapiro_results$p.value, 4)
+
+mod_res <- rstudent(swingmodel5)
+```
+
+The Shapiro-Wilk test produced W = `r shapiro_w` and p = `r shapiro_p`. This is not enough evidence to say that the residuals are not normally distributed.
+
+```{r}
+#| fig-cap: "Normal Q-Q plot and histogram of the studentized residuals for Model 5."
+#| fig-width: 9
+#| fig-height: 4.5
+#| out-width: "100%"
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+qqnorm(
+  mod_res,
+  main = "Normal Q-Q Plot",
+  pch = 16,
+  cex = 0.7
+)
+
+qqline(
+  mod_res,
+  lwd = 2,
+  col = "red"
+)
+
+
+hist(
+  mod_res,
+  breaks = 25,
+  freq = FALSE,
+  main = "Studentized Residuals",
+  xlab = "Residual",
+  col = "lightgray",
+  border = "white"
+)
+
+curve(
+  dnorm(x),
+  add = TRUE,
+  col = "red",
+  lwd = 2
+)
+
+par(old_par)
+```
+
+The Q-Q plot deviates mainly in the extreme tails, and the histogram is approximately normal. Neither plot suggests the residuals are not normally distributed.
+
+### Multicollinearity
+
+```{r}
+#| tbl-cap: "Variance Inflation Factors for all five inferential models."
+
+vif_predictors <- c(
+  predictors,
+  "I(exit_velocity_avg^2)"
+)
+
+vif_comparison <- data.frame(
+  Predictor = c(
+    "Player Age",
+    "Swing Speed",
+    "Swing Length",
+    "Attack Angle",
+    "Attack Direction",
+    "Ideal Angle Rate",
+    "Vertical Swing Path",
+    "Exit Velocity",
+    "Chase Rate",
+    "Pull Percentage",
+    "Squared Exit Velocity"
+  ),
+
+  Model_1 = unname(
+    vif(swingmodel)[vif_predictors]
+  ),
+
+  Model_2 = unname(
+    vif(swingmodel2)[vif_predictors]
+  ),
+
+  Model_3 = unname(
+    vif(swingmodel3)[vif_predictors]
+  ),
+
+  Model_4 = unname(
+    vif(swingmodel4)[vif_predictors]
+  ),
+
+  Model_5 = unname(
+    vif(swingmodel5)[vif_predictors]
+  )
+)
+
+kable(
+  vif_comparison,
+  digits = 3,
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Model 1",
+    "Model 2",
+    "Model 3",
+    "Model 4",
+    "Model 5"
+  ),
+  booktabs = TRUE
+)
+```
+
+Removing attack angle and pull percentage reduced several VIFs. In Model 5, VIFs are generally between one and three, except for the two exit velocity terms, which are extremely large.
+
+```{r}
+#| include: false
+
+ev_correlation <- cor(
+  swing$exit_velocity_avg,
+  swing$exit_velocity_avg^2
+)
+```
+
+The correlation between exit velocity and its square is approximately `r round(ev_correlation, 4)`. Their high VIFs come from the fact that the two terms are related. Because the two terms work together to describe the nonlinear relationship and the quadratic term improves fit, we retained both.
+
+### Influential Observations
+
+```{r}
+#| include: false
+
+n <- nobs(swingmodel5)
+
+p <- length(coef(swingmodel5))
+
+
+# Cook's Distance
+
+cooks_vals <- cooks.distance(swingmodel5)
+
+cooks_threshold <- 4 / n
+
+flag_idx <- which(
+  cooks_vals > cooks_threshold
+)
+
+
+# Leverage
+
+h_vals <- hatvalues(swingmodel5)
+
+h_threshold <- 3 * p / n
+
+high_leverage <- which(
+  h_vals > h_threshold
+)
+
+
+# Studentized residuals
+
+r_vals <- rstudent(swingmodel5)
+
+outlier_idx <- which(
+  abs(r_vals) > 3
+)
+```
+
+The threshold for Cook's Distance is approximately `r round(cooks_threshold, 5)`. There are `r length(flag_idx)` players that exceed this threshold, but the largest Cook's Distance is only approximately `r round(max(cooks_vals), 5)`.
+
+The leverage threshold is approximately `r round(h_threshold, 5)`, which is exceeded by `r length(high_leverage)` players. Additionally, there are `r length(outlier_idx)` observations with absolute studentized residuals greater than three.
+
+```{r}
+#| label: fig-inf-influence
+#| fig-cap: "Cook's Distance and the relationship between leverage and influence for Model 5."
+#| fig-width: 9
+#| fig-height: 4.5
+#| out-width: "100%"
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+plot(
+  swingmodel5,
+  which = 4,
+  main = "Cook's Distance"
+)
+
+abline(
+  h = cooks_threshold,
+  col = "red",
+  lty = 2,
+  lwd = 2
+)
+
+
+plot(
+  h_vals,
+  cooks_vals,
+  main = "Leverage vs Cook's Distance",
+  xlab = "Leverage",
+  ylab = "Cook's Distance",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  v = h_threshold,
+  col = "red",
+  lty = 2,
+  lwd = 2
+)
+
+abline(
+  h = cooks_threshold,
+  col = "blue",
+  lty = 2,
+  lwd = 2
+)
+
+par(old_par)
+```
+
+The flagged observations were inspected for apparent data errors.
+
+```{r}
+#| include: false
+
+flagged_players <- swing[
+  flag_idx,
+  c(
+    "last_name, first_name",
+    "xbacon",
+    "exit_velocity_avg"
+  )
+]
+
+flagged_players$Cooks_Distance <-
+  cooks_vals[flag_idx]
+
+flagged_players$Leverage <-
+  h_vals[flag_idx]
+
+flagged_players$Studentized_Residual <-
+  r_vals[flag_idx]
+
+flagged_players <- flagged_players[
+  order(
+    flagged_players$Cooks_Distance,
+    decreasing = TRUE
+  ),
+]
+```
+
+No apparent data errors were found, and the influence diagnostics did not justify removing any players.
+
+## Residual Variability Across Teams
+
+```{r}
+#| label: fig-inf-team-residuals
+#| fig-cap: "Residuals of Model 5 grouped by MLB team."
+#| fig-width: 10
+#| fig-height: 5
+#| out-width: "100%"
+
+team_data <- swing
+
+team_data$Residuals <- residuals(
+  swingmodel5
+)
+
+ggplot(
+  team_data,
+  aes(
+    x = team,
+    y = Residuals,
+    color = team_color
+  )
+) +
+  geom_jitter(
+    width = 0.15,
+    height = 0,
+    size = 2,
+    alpha = 0.8
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  scale_color_identity() +
+  labs(
+    x = "Team",
+    y = "Residuals"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  )
+```
+
+Shown below are the errors colored by team. While there are some issues with heteroskedasticity, we decided that they are not influential enough to justify changing the model. Instead, this is a limitation of our model.
+
+## Final Inferential Model
+
+Model 5 was selected based on its fit and diagnostic results. The final estimates and conventional OLS confidence intervals are reported below.
+
+```{r}
+#| tbl-cap: "Final inferential model coefficient estimates, standard errors, hypothesis tests, and 95 percent confidence intervals."
+
+final_results <- tidy(
+  swingmodel5,
+  conf.int = TRUE,
+  conf.level = 0.95
+)
+
+coefficient_labels <- c(
+  "Intercept",
+  "Attack Direction",
+  "Swing Length",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Exit Velocity",
+  "Squared Exit Velocity",
+  "Chase Rate",
+  "Swing Speed"
+)
+
+final_table <- data.frame(
+  Predictor = coefficient_labels,
+
+  Estimate = final_results$estimate,
+
+  SE = final_results$std.error,
+
+  T_Value = final_results$statistic,
+
+  P_Value = format.pval(
+    final_results$p.value,
+    digits = 4,
+    eps = 0.000001
+  ),
+
+  CI = paste0(
+    "[",
+    formatC(
+      final_results$conf.low,
+      digits = 6,
+      format = "f"
+    ),
+    ", ",
+    formatC(
+      final_results$conf.high,
+      digits = 6,
+      format = "f"
+    ),
+    "]"
+  )
+)
+
+kable(
+  final_table,
+  digits = c(0, 6, 6, 2, 0, 0),
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Estimate",
+    "SE",
+    "t-value",
+    "p-value",
+    "95% CI"
+  ),
+  booktabs = TRUE
+)
+```
+
+```{r}
+#| include: false
+#| tbl-cap: "Summary statistics of the final inferential model."
+
+final_statistics <- data.frame(
+  Statistic = c(
+    "Observations",
+    "Teams",
+    "Predictor Terms",
+    "R-squared",
+    "Adjusted R-squared",
+    "Residual Standard Error"
+  ),
+
+  Value = c(
+    nobs(swingmodel5),
+
+    length(unique(swing$team)),
+
+    length(coef(swingmodel5)) - 1,
+
+    round(
+      summary(swingmodel5)$r.squared,
+      4
+    ),
+
+    round(
+      summary(swingmodel5)$adj.r.squared,
+      4
+    ),
+
+    round(
+      summary(swingmodel5)$sigma,
+      5
+    )
+  )
+)
+
+kable(
+  final_statistics,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+The unadjusted OLS tests identify seven significant predictor terms at $\alpha=0.05$. Swing length is the only nonsignificant term ($p=0.1959$), while ideal angle rate ($p=0.0473$) is borderline. The coefficient magnitudes and baseball-specific implications are considered in the Discussion. These tests should be interpreted subject to the assumptions and selection limitations described in Methods.
+
+# The Predictive Model Results
+
+```{r}
+#| include: false
+
+library(glmnet)
+library(knitr)
+
+data_path <- "baseball_data_with_team_color.csv"
+
+if (!file.exists(data_path)) {
+  data_path <- "../baseball_data_with_team_color.csv"
+}
+
+pred_swing <- read.csv(data_path)
+
+predictors <- c(
+  "player_age",
+  "avg_swing_speed",
+  "avg_swing_length",
+  "attack_angle",
+  "attack_direction",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "pull_percent"
+)
+
+predictor_labels <- c(
+  "Player Age",
+  "Average Swing Speed",
+  "Average Swing Length",
+  "Attack Angle",
+  "Attack Direction",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Average Exit Velocity",
+  "Chase Rate",
+  "Pull Percentage"
+)
+
+complete_rows <- complete.cases(
+  pred_swing[, c("xbacon", predictors, "team")]
+)
+
+pred_data <- pred_swing[
+  complete_rows,
+  c("xbacon", predictors)
+]
+
+pred_teams <- pred_swing$team[complete_rows]
+
+actual <- pred_data$xbacon
+
+n <- nrow(pred_data)
+
+n_predictors <- length(predictors)
+
+n_teams <- length(unique(pred_teams))
+```
+
+The four candidate models described in Methods were compared using the `r n` complete player observations.
+
+```{r}
+#| include: false
+
+# Model 1: All original predictors
+
+model_linear <- lm(
+  xbacon ~ .,
+  data = pred_data
+)
+
+
+# Model 2: All predictors and squared exit velocity
+
+model_quadratic <- lm(
+  xbacon ~ . + I(exit_velocity_avg^2),
+  data = pred_data
+)
+```
+
+```{r}
+#| include: false
+
+# Construct the predictor matrix for Ridge regression
+
+x <- as.matrix(pred_data[, predictors])
+
+x <- cbind(
+  x,
+  exit_velocity_squared =
+    (pred_data$exit_velocity_avg - 90)^2
+)
+
+y <- pred_data$xbacon
+
+model_names <- c(
+  "Mean Baseline",
+  "OLS Linear",
+  "OLS Quadratic",
+  "Ridge"
+)
+```
+
+## Cross-Validation
+
+```{r}
+#| include: false
+
+# Function for creating cross-validation folds
+
+make_folds <- function(n, groups = NULL) {
+
+  if (is.null(groups)) {
+
+    folds <- sample(
+      rep(1:5, length.out = n)
+    )
+
+  } else {
+
+    unique_groups <- unique(groups)
+
+    group_folds <- sample(
+      rep(
+        1:5,
+        length.out = length(unique_groups)
+      )
+    )
+
+    folds <- group_folds[
+      match(groups, unique_groups)
+    ]
+  }
+
+  return(folds)
+}
+
+
+# Performance metric functions
+
+RMSE <- function(actual, predicted) {
+
+  sqrt(mean((actual - predicted)^2))
+}
+
+
+MAE <- function(actual, predicted) {
+
+  mean(abs(actual - predicted))
+}
+
+
+# Calculate performance for all models
+
+get_performance <- function(actual, predictions) {
+
+  errors <- actual - predictions
+
+  baseline_sse <- sum(
+    errors[, "Mean Baseline"]^2
+  )
+
+  performance <- data.frame(
+
+    Model = colnames(predictions),
+
+    RMSE = unname(
+      sqrt(colMeans(errors^2))
+    ),
+
+    MAE = unname(
+      colMeans(abs(errors))
+    ),
+
+    CV_R2 = unname(
+      1 - colSums(errors^2) / baseline_sse
+    )
+  )
+
+  return(performance)
+}
+
+
+# Cross-validation function
+
+run_cv <- function(folds, grouped = FALSE) {
+
+  predictions <- matrix(
+    NA_real_,
+    nrow = nrow(pred_data),
+    ncol = length(model_names)
+  )
+
+  colnames(predictions) <- model_names
+
+  ridge_lambdas <- numeric(5)
+
+
+  for (i in 1:5) {
+
+    train_rows <- which(folds != i)
+
+    valid_rows <- which(folds == i)
+
+    train <- pred_data[train_rows, ]
+
+    valid <- pred_data[valid_rows, ]
+
+
+    # Mean baseline
+
+    predictions[valid_rows, "Mean Baseline"] <-
+      mean(train$xbacon)
+
+
+    # Linear OLS
+
+    fit_linear <- lm(
+      xbacon ~ .,
+      data = train
+    )
+
+    predictions[valid_rows, "OLS Linear"] <-
+      predict(
+        fit_linear,
+        newdata = valid
+      )
+
+
+    # Quadratic OLS
+
+    fit_quadratic <- lm(
+      xbacon ~ . + I(exit_velocity_avg^2),
+      data = train
+    )
+
+    predictions[valid_rows, "OLS Quadratic"] <-
+      predict(
+        fit_quadratic,
+        newdata = valid
+      )
+
+
+    # Inner cross-validation folds
+
+    if (grouped) {
+
+      inner_folds <- make_folds(
+        nrow(train),
+        groups = pred_teams[train_rows]
+      )
+
+    } else {
+
+      inner_folds <- make_folds(
+        nrow(train)
+      )
+    }
+
+
+    # Ridge regression
+
+    fit_ridge <- cv.glmnet(
+
+      x = x[train_rows, , drop = FALSE],
+
+      y = y[train_rows],
+
+      alpha = 0,
+
+      foldid = inner_folds,
+
+      type.measure = "mse",
+
+      standardize = TRUE,
+
+      intercept = TRUE
+    )
+
+    ridge_lambdas[i] <- fit_ridge$lambda.min
+
+
+    predictions[valid_rows, "Ridge"] <-
+      as.numeric(
+        predict(
+          fit_ridge,
+          newx = x[valid_rows, , drop = FALSE],
+          s = "lambda.min"
+        )
+      )
+  }
+
+
+  performance <- get_performance(
+    actual,
+    predictions
+  )
+
+
+  return(
+    list(
+      predictions = predictions,
+      performance = performance,
+      ridge_lambdas = ridge_lambdas
+    )
+  )
+}
+```
+
+```{r}
+#| include: false
+
+set.seed(123)
+
+folds <- make_folds(n)
+
+first_cv <- run_cv(folds)
+
+performance <- first_cv$performance
+
+performance$Improvement <- 100 * (
+  performance$RMSE[1] - performance$RMSE
+) / performance$RMSE[1]
+
+
+# Store cross-validated predictions
+
+baseline_pred <- first_cv$predictions[
+  , "Mean Baseline"
+]
+
+linear_pred <- first_cv$predictions[
+  , "OLS Linear"
+]
+
+quadratic_pred <- first_cv$predictions[
+  , "OLS Quadratic"
+]
+
+ridge_pred <- first_cv$predictions[
+  , "Ridge"
+]
+
+
+# Calculate prediction errors
+
+baseline_errors <- actual - baseline_pred
+
+linear_errors <- actual - linear_pred
+
+quadratic_errors <- actual - quadratic_pred
+
+ridge_errors <- actual - ridge_pred
+
+
+# Identify the best model
+
+first_best <- which.min(performance$RMSE)
+
+first_best_name <- performance$Model[first_best]
+
+first_best_rmse <- round(
+  performance$RMSE[first_best],
+  5
+)
+
+first_best_improvement <- round(
+  performance$Improvement[first_best],
+  2
+)
+
+best_model <- first_best_name
+best_rmse <- first_best_rmse
+best_mae <- round(performance$MAE[first_best], 5)
+best_r2 <- round(performance$CV_R2[first_best], 4)
+best_improvement <- first_best_improvement
+
+
+# Improvement from adding the quadratic term
+
+quadratic_improvement <- round(
+  100 * (
+    RMSE(actual, linear_pred) -
+    RMSE(actual, quadratic_pred)
+  ) / RMSE(actual, linear_pred),
+  2
+)
+
+
+# Improvement from using Ridge regression
+
+ridge_improvement <- round(
+  100 * (
+    RMSE(actual, quadratic_pred) -
+    RMSE(actual, ridge_pred)
+  ) / RMSE(actual, quadratic_pred),
+  2
+)
+
+if (ridge_improvement > 0) {
+
+  ridge_comparison_text <- paste0(
+    "Ridge regression reduced RMSE by approximately ",
+    ridge_improvement,
+    " percent compared to quadratic OLS."
+  )
+
+} else if (ridge_improvement < 0) {
+
+  ridge_comparison_text <- paste0(
+    "Ridge regression increased RMSE by approximately ",
+    abs(ridge_improvement),
+    " percent compared to quadratic OLS."
+  )
+
+} else {
+
+  ridge_comparison_text <-
+    "Ridge regression and quadratic OLS produced nearly identical RMSE values."
+}
+```
+
+```{r}
+#| tbl-cap: "Five-fold cross-validation performance of the four candidate predictive models."
+#| echo: false
+
+kable(
+  performance,
+  digits = c(0, 5, 5, 4, 2),
+  row.names = FALSE,
+  col.names = c(
+    "Model",
+    "RMSE",
+    "MAE",
+    "CV R-squared",
+    "RMSE Reduction (%)"
+  ),
+  booktabs = TRUE
+)
+```
+
+The quadratic term definitely made the model perform better, although not by much. The Ridge model did not improve the quadratic OLS model in any way, therefore the model we chose to use was the quadratic OLS model.
+
+## Predictive Model Diagnostics
+
+```{r}
+#| include: false
+
+selected_predictions <- first_cv$predictions[
+  , best_model
+]
+
+selected_errors <- actual - selected_predictions
+
+prediction_limits <- range(
+  c(actual, selected_predictions)
+)
+
+mean_prediction_error <- round(
+  mean(selected_errors),
+  5
+)
+```
+
+### Observed versus Predicted xBACON
+
+```{r}
+#| fig-cap: "Observed xBACON versus cross-validated predictions and prediction errors for the selected model."
+#| fig-width: 9
+#| fig-height: 4.5
+#| out-width: "100%"
+#| echo: false
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+
+# Observed versus predicted values
+
+plot(
+  selected_predictions,
+  actual,
+  main = "Observed vs Predicted",
+  xlab = "Predicted xBACON",
+  ylab = "Observed xBACON",
+  xlim = prediction_limits,
+  ylim = prediction_limits,
+  asp = 1,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  a = 0,
+  b = 1,
+  col = "red",
+  lwd = 2
+)
+
+
+# Prediction errors versus predicted values
+
+plot(
+  selected_predictions,
+  selected_errors,
+  main = "Prediction Errors",
+  xlab = "Predicted xBACON",
+  ylab = "Prediction Error",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+if (length(unique(selected_predictions)) > 2) {
+
+  lines(
+    lowess(
+      selected_predictions,
+      selected_errors
+    ),
+    col = "blue",
+    lwd = 2
+  )
+}
+
+par(old_par)
+```
+
+The mean prediction error was `r mean_prediction_error`. The plots compare observed and predicted values and show whether errors vary across the predicted range; a small average error does not rule out systematic errors for particular players.
+
+## Final Predictive Model
+
+The `r best_model` model was selected using cross-validated RMSE and refitted to all available observations.
+
+```{r}
+#| include: false
+
+set.seed(789)
+
+if (best_model == "Mean Baseline") {
+
+  final_predictive_model <- lm(
+    xbacon ~ 1,
+    data = pred_data
+  )
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else if (best_model == "OLS Linear") {
+
+  final_predictive_model <- model_linear
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else if (best_model == "OLS Quadratic") {
+
+  final_predictive_model <- model_quadratic
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else {
+
+  final_folds <- make_folds(n)
+
+  final_predictive_model <- cv.glmnet(
+
+    x = x,
+
+    y = y,
+
+    alpha = 0,
+
+    foldid = final_folds,
+
+    type.measure = "mse",
+
+    standardize = TRUE,
+
+    intercept = TRUE
+  )
+
+  final_lambda <- final_predictive_model$lambda.min
+
+  final_penalty_description <- paste0(
+    "The final Ridge model used a lambda value of ",
+    format(final_lambda, digits = 5),
+    "."
+  )
+}
+```
+
+`r final_penalty_description`
+
+```{r}
+#| include: false
+#| label: tbl-pred-final-performance
+#| tbl-cap: "Summary of the predictive performance of the selected model."
+#| echo: false
+
+final_predictive_performance <- data.frame(
+
+  Metric = c(
+    "CV RMSE",
+    "CV MAE",
+    "CV R-squared",
+    "RMSE Reduction vs Baseline (%)"
+  ),
+
+  Value = c(
+    performance$RMSE[first_best],
+    performance$MAE[first_best],
+    performance$CV_R2[first_best],
+    performance$Improvement[first_best]
+  )
+)
+
+kable(
+  final_predictive_performance,
+  digits = 5,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+### Final Predictive Model Coefficients
+
+```{r}
+#| tbl-cap: "Estimated coefficients of the final predictive model fitted using the complete dataset."
+#| echo: false
+
+if (best_model == "Ridge") {
+
+  final_coefficients <- as.matrix(
+    coef(
+      final_predictive_model,
+      s = "lambda.min"
+    )
+  )
+
+  predictive_coefficients <- data.frame(
+
+    Predictor = rownames(final_coefficients),
+
+    Estimate = as.numeric(final_coefficients)
+  )
+
+} else {
+
+  final_coefficients <- coef(
+    final_predictive_model
+  )
+
+  predictive_coefficients <- data.frame(
+
+    Predictor = names(final_coefficients),
+
+    Estimate = as.numeric(final_coefficients)
+  )
+}
+
+
+# Create readable predictor names
+
+coefficient_names <- c(
+
+  "(Intercept)" = "Intercept",
+
+  setNames(
+    predictor_labels,
+    predictors
+  ),
+
+  "I(exit_velocity_avg^2)" =
+    "Squared Exit Velocity",
+
+  "exit_velocity_squared" =
+    "Squared Centered Exit Velocity"
+)
+
+predictive_coefficients$Predictor <- unname(
+  coefficient_names[
+    predictive_coefficients$Predictor
+  ]
+)
+
+kable(
+  predictive_coefficients,
+  digits = 6,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+```{r}
+#| echo: false
+#| results: asis
+
+if (best_model == "Ridge") {
+
+  cat(
+    "The squared centered exit velocity term represents ",
+    "$(EV-90)^2$, where $EV$ is the player's average ",
+    "exit velocity in miles per hour."
+  )
+}
+```
+
+The reported cross-validation performance is comparative rather than independent final validation: the same dataset motivated the quadratic term and was used to select the model. Random folds may also contain teammates in both training and validation data. The model estimates same-season xBACON from known player characteristics, rather than forecasting future-season performance.
+
+## Discussion
+
+We conclude that most variables in our data set are significantly associated with the quality of an MLB batter's batted balls, measured by *xBACON*. The variables we found not significant are *age, swing length,* and *ideal angle rate*. *Age* was evaluated during model selection and dropped from the final model (see Methods). Below are the final inferential model results.
+
+|                     | Estimate | Std. Error | t-value | P(\>\|t\|) | CI Lower | CI Upper |
+|-----------|-----------|-----------|-----------|:---------:|:---------:|-----------|
+| Intercept           | 3.50550  | .939001    | 3.73    |  .001717   | 1.52054  | 5.490557 |
+| Attack direction    | .001029  | .000236    | 4.36    |  .000181   | .000544  | .0015139 |
+| Swing Length        | -.004386 | .004002    | -1.10   |  .283671   | -.012631 | .0038606 |
+| Ideal Angle Rate    | -.000275 | .000150    | -1.84   |  .080493   | -.000587 | .0000365 |
+| Vertical Swing Path | .001856  | .000227    | 8.19    | \<.000001  | .0013854 | .0023266 |
+| Exit Velocity       | -.084647 | .021180    | -4.00   |  .000969   | -.129405 | -.039889 |
+| (Exit Velocity)^2^  | .000519  | .000119    | 4.35    |  .000447   | .0002669 | .0007702 |
+| Chase Rate          | .000344  | .000152    | 2.27    |  .032023   | .0000319 | .0006554 |
+| Swing Speed         | .003064  | .000663    | 4.62    |  .000113   | .0016948 | .0044330 |
+
+: *Inference model, standard errors clustered by team, n = 361,* $R^2$ = *.658*
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+#| fig-align: center
+library(ggplot2); library(ggrepel); library(dplyr)
+
+swing <- read.csv("baseball_data.csv", check.names = FALSE)
+
+# Readable labels: edit the units if mine are off
+pretty_names <- c(
+  exit_velocity_avg   = "Average exit velocity (mph)",
+  avg_swing_speed     = "Average swing speed (mph)",
+  vertical_swing_path = "Vertical swing path (degrees)",
+  attack_direction    = "Attack direction (degrees)",
+  avg_swing_length    = "Average swing length (feet)",
+  ideal_angle_rate    = "Ideal angle rate (%)",
+  oz_swing_percent    = "Chase rate (%)"
+)
+
+plot_top_bottom <- function(data, xvar, n = 5, name_col = "last_name, first_name") {
+  lab <- unname(pretty_names[xvar])
+  d <- data %>%
+    mutate(player = sub("^(.*), (.*)$", "\\2 \\1", .data[[name_col]])) %>%  # "Wood, James" -> "James Wood"
+    arrange(.data[[xvar]])
+  extremes <- bind_rows(
+    slice_head(d, n = n) %>% mutate(group = "Bottom 5"),
+    slice_tail(d, n = n) %>% mutate(group = "Top 5")
+  )
+  ggplot(extremes, aes(x = .data[[xvar]], y = xbacon, color = group)) +
+    geom_point(size = 2.5) +
+    geom_text_repel(aes(label = player), size = 3, box.padding = .5,
+                    point.padding = 0.3, min.segment.length = 0,
+                    max.overlaps = Inf, seed = 1, show.legend = FALSE, force = 3) +
+    scale_color_manual(values = c("Top 5" = "#1b7837", "Bottom 5" = "#b2182b"), name = NULL) +
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
+    labs(x = lab, y = "xBACON",
+         title = paste("Top and bottom 5 by", tolower(sub(" \\(.*\\)", "", lab)))) +
+    theme_minimal()
+}
+
+plot_top_bottom(swing, "exit_velocity_avg")
+```
+
+As seen above, *exit velocity* is positively correlated with *xBACON*. Below is a table comparing top and bottom five players in *exit velocity.*
+
+| Metric                       | Top 5 (Exit Velocity) | Bottom 5 |
+|------------------------------|-----------------------|----------|
+| Home Runs (2026)             | 133                   | 23       |
+| *xBACON* Average (2026)      | .406                  | .277     |
+| All-Star Selections (Career) | 8                     | 0        |
+| Silver Sluggers (Career)     | 4                     | 0        |
+| MVP Awards (Career)          | 1                     | 0        |
+
+*Data sourced from baseballsavant.mlb.com and mlb.com.*
+
+Players in the top five for average exit velocity also hit far more home runs in 2026 and have accumulated more career honors than the bottom five, consistent with exit velocity being a marker of offensive production. Note that these results only apply for a small sample of the top and bottom five and are meant to be illustrative only.
+
+```{r}
+#| echo: false
+#| fig-align: center
+plot_top_bottom(swing, "avg_swing_speed")
+```
+
+When plotting swing speed against *xBACON*, we see similar correlation. Fans of baseball, however, may notice some more familiar names on the bottom end of the scale. Another comparison table can be made.
+
+| Metric                       | Top 5 (Swing Speed) | Bottom 5 |
+|------------------------------|---------------------|----------|
+| Home Runs (2026)             | 133                 | 17       |
+| *xBACON* Average (2026)      | .370                | .290     |
+| All-Star Selections (Career) | 4                   | 7        |
+| Silver Sluggers (Career)     | 2                   | 2        |
+| MVP Awards (Career)          | 0                   | 0        |
+| Batting Titles (Career)      | 0                   | 3        |
+
+*Data sourced from baseballsavant.mlb.com and mlb.com*
+
+Here, a distinction is not so clear. It is obvious that the top five players with fastest *swing speed* have a higher *xBACON*. Their home run total still clears that of the five slowest swingers by over seven times. The table above, however, seems to suggest that the five players with the slowest *swing speed* have comparable recognition to the top five.
+
+It appears that *xBACON* as a metric heavily favors home runs, consistent with our quadratic *exit velocity* term. Similarly, *xBACON* only measures the quality of balls put into play, so players like Arraez, Kwan, and Wilson who are famously skilled at avoiding striking out are not recognized in their ability to do so.
+
+Our model suggests that a one unit increase in *swing speed* is associated with an increase in a player's *xBACON* of $0.003$. Simply, a player who swings one mile an hour faster is associated with about three more hits for every thousand balls they put into play, holding all else constant.
+
+The inclusion of a quadratic term makes it so that we can't so easily interpret *exit velocity*. As *exit velocity* increases, its impact on *xBACON* also increases. This is confirmed by the significance of the quadratic term in the inference model. Using the model parameters, we can say that every extra mile per hour a ball is traveling on average when hit into play would increase *xBACON* by roughly $0.001$ times the speed, minus $0.08$. For example, the slope would be about $0.0025$ at 84 MPH, $0.0077$ at 89, and $0.0139$ at 95. *xBACON* increases across the entire range of our data.
+
+The coefficient for *attack direction* is one that surprised us when it came back significant, even after using team-clustered standard errors. A player's *attack direction* is the horizontal direction of the bat's path on contact with the ball, it is denoted as positive if the player pulls the ball towards the side of the field they are batting from, and negative if they push it away from them. Pulling implies swinging early on a ball, pushing means the player was late getting to it. Because the coefficient came back positive, our model suggests that players who pull the ball more than they push see slightly more hits on contact than those who do not. While significant, the magnitude per degree is small, about one extra hit per thousand put into play per degree pulled.
+
+*Ideal angle rate* and *chase rate* both seemed to vary in significance as we worked through model selection. In the end, *chase rate* ended on the significant side while *ideal angle rate* did not. After accounting for clustering around team, *ideal angle rate* is showing $p = 0.08$ and *chase rate* $p = 0.032$. We therefore do not interpret ideal angle rate as having a clear association with *xBACON* once other swing mechanics are accounted for. Its estimate is small and the result is borderline, so it may be worth revisiting with more data.
+
+On its own, *chase rate* doesn't appear to be correlated if at all with *xBACON*, however once including and holding constant other variables such as exit velocity, swing speed, and swing path, positive significance emerges. Chase swings tend to produce weaker contact, since pitches outside the zone are hit with lower *exit velocity* than pitches in the strike zone (*MLB.com, "Danger zone: Statcast shows not all contact is created equal"*), and in our data players with higher chase rates have lower average exit velocity $(r = -0.16)$. Holding exit velocity and other swing metrics constant therefore removes much of that penalty, which is consistent with the positive coefficient on *chase rate.* One interpretation is that, among hitters with the same bat speed and contact quality, those with a more aggressive approach are the ones who can do damage on a wide variety of pitches. Our data cannot separate that from selection, so we do not read this as evidence that hitters should swing at more pitches.
+
+Through all variations of the model there was one coefficient that was consistently significant: *vertical swing path*. In some data sets this is also called the *tilt* (see introduction for a more formal definition). A steeper *tilt* means a steeper swing plane, while smaller angles mean a flatter swing path through the hitting zone.
+
+```{r}
+#| echo: false
+#| fig-align: center
+plot_top_bottom(swing, "vertical_swing_path")
+```
+
+Similar to our previous findings, the model seems to be rewarding players who are swinging for the fences. A steeper *swing path* is strongly associated with a higher *xBACON*, giving about $0.0018$ more *xBACON* per degree of *tilt*, or about $0.007$ per standard deviation, comparable to swing speed in magnitude.
+
+## Conclusion
+
+The final model explains about two-thirds of the variation in *xBACON* across 361 hitters. *Exit velocity* is the strongest predictor. At the average *exit velocity*, a one standard deviation increase is associated with roughly $0.017$ higher *xBACON.* *Swing speed* and *vertical swing path* follow ($0.008$ and $0.007$ per SD). *Attack direction* and *chase rate* are statistically significant but small ($0.0045$ and $0.002$ per SD), while *swing length* and *ideal angle rate* show no clear association once the other swing metrics are held constant. An increase in *xBACON* only reflects an increase in the quality of a batted ball and does not speak to strikeouts or a hitter's overall offensive value.
+
+### Limitations
+
+Data for this project came from a single full MLB season (2026), and the models should not be used to extrapolate data outside of the range of the specified variables. Values for each player are reported as averages, not as single play outcomes. *xBACON* as a metric only measures the quality of a batted ball, not all pitches. Standard errors were clustered by team (30 teams), so borderline results are sensitive to how standard errors are computed. The data were observational, meaning they do not show that changing a hitter's measurement would change his *xBACON*. That said, the results show that almost all of the variables discussed are associated with, holding other variables constant, the probability of a batted ball becoming a hit.
+
+{{< pagebreak >}}
+
+# References
+
+Major League Baseball. (n.d.). *Statcast glossary*. MLB.com. <https://www.mlb.com/glossary/statcast>
+
+# Figures and Tables
+
+The following inventory lists the figures and tables already presented in the body of the paper, in their order of appearance. Hidden diagnostic outputs are not included. Entries without original captions are described by their contents.
+
+## List of Figures
+
+- Residuals against average exit velocity before and after adding the quadratic term.
+- Residuals versus fitted values for Model 5.
+- Residuals of Model 5 plotted against each predictor.
+- Normal Q-Q plot and histogram of the studentized residuals for Model 5.
+- Cook's Distance and the relationship between leverage and influence for Model 5.
+- Residuals of Model 5 grouped by MLB team.
+- Observed xBACON versus cross-validated predictions and prediction errors for the selected model.
+- Top and bottom five players by average exit velocity (Discussion).
+- Top and bottom five players by average swing speed (Discussion).
+- Top and bottom five players by vertical swing path (Discussion).
+
+## List of Tables
+
+- Coefficient estimates, p-values, and VIFs for the full inferential model.
+- Partial F-tests comparing Models 2 and 3 to the full model.
+- Partial F-tests comparing Model 4 to the previous models.
+- Partial F-tests examining the quadratic exit velocity term and swing speed.
+- Comparison of inferential model performance metrics.
+- Variance Inflation Factors for all five inferential models.
+- Final inferential model coefficient estimates, standard errors, hypothesis tests, and 95 percent confidence intervals.
+- Five-fold cross-validation performance of the four candidate predictive models.
+- Estimated coefficients of the final predictive model fitted using the complete dataset.
+- Inference model coefficient estimates reported in the Discussion.
+- Comparison of the top and bottom five players by average exit velocity (Discussion).
+- Comparison of the top and bottom five players by average swing speed (Discussion).
+
+{{< pagebreak >}}
+
+# Appendix (R Code)
+
+The following listings reproduce the R code used in the paper in its original execution order. Quarto-specific chunk options are omitted from these listings; the original executable chunks remain unchanged in the body. The appendix is displayed as code only and is not executed a second time.
+
+## Inferential analysis
+
+``` r
+library(car)
+library(ggplot2)
+library(corrplot)
+library(broom)
+library(knitr)
+
+
+swing <- read.csv(
+  "../baseball-data.csv",
+  check.names = FALSE
+)
+
+options(knitr.kable.NA = "-")
+
+set.seed(123)
+
+predictors <- c(
+  "player_age",
+  "avg_swing_speed",
+  "avg_swing_length",
+  "attack_angle",
+  "attack_direction",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "pull_percent"
+)
+```
+
+``` r
+swingmodel <- lm(
+  xbacon ~ player_age +
+    attack_direction +
+    avg_swing_speed +
+    avg_swing_length +
+    attack_angle +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent +
+    pull_percent,
+  data = swing
+)
+
+model1_summary <- summary(swingmodel)
+
+model1_vif <- vif(swingmodel)
+```
+
+``` r
+model1_results <- tidy(swingmodel)
+
+model1_table <- data.frame(
+  Predictor = c(
+    "Intercept",
+    "Player Age",
+    "Attack Direction",
+    "Swing Speed",
+    "Swing Length",
+    "Attack Angle",
+    "Ideal Angle Rate",
+    "Vertical Swing Path",
+    "Exit Velocity",
+    "Chase Rate",
+    "Pull Percentage"
+  ),
+
+  Estimate = model1_results$estimate,
+
+  P_Value = format.pval(
+    model1_results$p.value,
+    digits = 4,
+    eps = 0.000001
+  ),
+
+  VIF = c(
+    NA,
+    unname(model1_vif)
+  )
+)
+
+kable(
+  model1_table,
+  digits = 5,
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Estimate",
+    "p-value",
+    "VIF"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+# Model 2: Exit velocity without swing speed
+
+swingmodel2 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent,
+  data = swing
+)
+
+
+# Model 3: Swing speed without exit velocity
+
+swingmodel3 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    avg_swing_speed +
+    oz_swing_percent,
+  data = swing
+)
+
+model2_summary <- summary(swingmodel2)
+
+model3_summary <- summary(swingmodel3)
+
+model2_vif <- vif(swingmodel2)
+
+model3_vif <- vif(swingmodel3)
+```
+
+``` r
+anova_21 <- anova(swingmodel2, swingmodel)
+
+anova_31 <- anova(swingmodel3, swingmodel)
+
+reduced_tests <- data.frame(
+  Comparison = c(
+    "Model 2 vs Model 1",
+    "Model 3 vs Model 1"
+  ),
+
+  DF = c(
+    anova_21$Df[2],
+    anova_31$Df[2]
+  ),
+
+  F_Statistic = c(
+    anova_21$F[2],
+    anova_31$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_21$`Pr(>F)`[2],
+      anova_31$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  reduced_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "DF",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+swingmodel4 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    oz_swing_percent +
+    avg_swing_speed,
+  data = swing
+)
+
+model4_summary <- summary(swingmodel4)
+
+model4_vif <- vif(swingmodel4)
+```
+
+``` r
+anova_41 <- anova(swingmodel4, swingmodel)
+
+anova_24 <- anova(swingmodel2, swingmodel4)
+
+anova_34 <- anova(swingmodel3, swingmodel4)
+
+model4_tests <- data.frame(
+  Comparison = c(
+    "Model 4 vs Model 1",
+    "Model 2 vs Model 4",
+    "Model 3 vs Model 4"
+  ),
+
+  DF = c(
+    anova_41$Df[2],
+    anova_24$Df[2],
+    anova_34$Df[2]
+  ),
+
+  F_Statistic = c(
+    anova_41$F[2],
+    anova_24$F[2],
+    anova_34$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_41$`Pr(>F)`[2],
+      anova_24$`Pr(>F)`[2],
+      anova_34$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  model4_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "DF",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel4),
+  main = "Residuals vs Average Exit Velocity",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel4)
+  ),
+  col = "blue",
+  lwd = 2
+)
+```
+
+``` r
+# Intermediate quadratic model
+
+swingmodel2.1 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    I(exit_velocity_avg^2) +
+    oz_swing_percent,
+  data = swing
+)
+
+
+# Model 5: Model 4 with quadratic exit velocity
+
+swingmodel5 <- lm(
+  xbacon ~ attack_direction +
+    avg_swing_length +
+    ideal_angle_rate +
+    vertical_swing_path +
+    exit_velocity_avg +
+    I(exit_velocity_avg^2) +
+    oz_swing_percent +
+    avg_swing_speed,
+  data = swing
+)
+
+model5_summary <- summary(swingmodel5)
+
+model5_vif <- vif(swingmodel5)
+
+anova_2quad <- anova(
+  swingmodel2,
+  swingmodel2.1
+)
+
+anova_45 <- anova(
+  swingmodel4,
+  swingmodel5
+)
+
+anova_quad5 <- anova(
+  swingmodel2.1,
+  swingmodel5
+)
+```
+
+``` r
+quadratic_tests <- data.frame(
+  Comparison = c(
+    "Model 2 vs Quadratic Model 2",
+    "Model 4 vs Model 5",
+    "Quadratic Model 2 vs Model 5"
+  ),
+
+  F_Statistic = c(
+    anova_2quad$F[2],
+    anova_45$F[2],
+    anova_quad5$F[2]
+  ),
+
+  P_Value = format.pval(
+    c(
+      anova_2quad$`Pr(>F)`[2],
+      anova_45$`Pr(>F)`[2],
+      anova_quad5$`Pr(>F)`[2]
+    ),
+    digits = 4,
+    eps = 0.000001
+  )
+)
+
+kable(
+  quadratic_tests,
+  digits = 4,
+  row.names = FALSE,
+  col.names = c(
+    "Comparison",
+    "F-statistic",
+    "p-value"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+residual_limits <- range(
+  residuals(swingmodel4),
+  residuals(swingmodel5)
+)
+
+
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel4),
+  main = "Model 4: Linear",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  ylim = residual_limits,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel4)
+  ),
+  col = "blue",
+  lwd = 2
+)
+
+
+plot(
+  swing$exit_velocity_avg,
+  residuals(swingmodel5),
+  main = "Model 5: Quadratic",
+  xlab = "Average Exit Velocity",
+  ylab = "Residuals",
+  ylim = residual_limits,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+lines(
+  lowess(
+    swing$exit_velocity_avg,
+    residuals(swingmodel5)
+  ),
+  col = "blue",
+  lwd = 2
+)
+
+par(old_par)
+```
+
+``` r
+models <- list(
+  swingmodel,
+  swingmodel2,
+  swingmodel3,
+  swingmodel4,
+  swingmodel5
+)
+
+comparison <- data.frame(
+  Model = 1:5,
+
+  Predictors = sapply(
+    models,
+    function(m) length(coef(m)) - 1
+  ),
+
+  R2 = sapply(
+    models,
+    function(m) summary(m)$r.squared
+  ),
+
+  Adjusted_R2 = sapply(
+    models,
+    function(m) summary(m)$adj.r.squared
+  ),
+
+  RSE = sapply(
+    models,
+    function(m) summary(m)$sigma
+  )
+)
+
+kable(
+  comparison,
+  digits = c(0, 0, 4, 4, 5),
+  row.names = FALSE,
+  col.names = c(
+    "Model",
+    "Terms",
+    "$R^2$",
+    "Adjusted $R^2$",
+    "RSE"
+  ),
+  escape = FALSE,
+  booktabs = TRUE
+)
+```
+
+``` r
+plot(
+  swingmodel5,
+  which = 1,
+  main = "Residuals vs Fitted"
+)
+```
+
+``` r
+brown_forsythe <- function(model) {
+  leveneTest(
+    residuals(model),
+    group = factor(swing$team),
+    center = median
+  )
+}
+
+bf5 <- brown_forsythe(swingmodel5)
+
+bf5_statistic <- round(bf5[1, "F value"], 4)
+bf5_df1 <- bf5[1, "Df"]
+bf5_df2 <- bf5[2, "Df"]
+bf5_p <- round(bf5[1, "Pr(>F)"], 4)
+```
+
+``` r
+final_predictors <- c(
+  "attack_direction",
+  "avg_swing_length",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "avg_swing_speed"
+)
+
+predictor_labels <- c(
+  "Attack Direction",
+  "Average Swing Length",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Average Exit Velocity",
+  "Chase Rate",
+  "Average Swing Speed"
+)
+
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(3, 3),
+  mar = c(4, 4, 2, 1),
+  cex.main = 0.9,
+  cex.lab = 0.9,
+  cex.axis = 0.8
+)
+
+for (i in seq_along(final_predictors)) {
+
+  x <- swing[[final_predictors[i]]]
+
+  plot(
+    x,
+    residuals(swingmodel5),
+    main = predictor_labels[i],
+    xlab = predictor_labels[i],
+    ylab = "Residuals",
+    pch = 16,
+    cex = 0.6
+  )
+
+  abline(
+    h = 0,
+    col = "red",
+    lwd = 2
+  )
+
+  lines(
+    lowess(
+      x,
+      residuals(swingmodel5)
+    ),
+    col = "blue",
+    lwd = 2
+  )
+}
+
+par(old_par)
+```
+
+``` r
+shapiro_results <- shapiro.test(
+  residuals(swingmodel5)
+)
+
+shapiro_w <- round(shapiro_results$statistic, 5)
+
+shapiro_p <- round(shapiro_results$p.value, 4)
+
+mod_res <- rstudent(swingmodel5)
+```
+
+``` r
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+qqnorm(
+  mod_res,
+  main = "Normal Q-Q Plot",
+  pch = 16,
+  cex = 0.7
+)
+
+qqline(
+  mod_res,
+  lwd = 2,
+  col = "red"
+)
+
+
+hist(
+  mod_res,
+  breaks = 25,
+  freq = FALSE,
+  main = "Studentized Residuals",
+  xlab = "Residual",
+  col = "lightgray",
+  border = "white"
+)
+
+curve(
+  dnorm(x),
+  add = TRUE,
+  col = "red",
+  lwd = 2
+)
+
+par(old_par)
+```
+
+``` r
+vif_predictors <- c(
+  predictors,
+  "I(exit_velocity_avg^2)"
+)
+
+vif_comparison <- data.frame(
+  Predictor = c(
+    "Player Age",
+    "Swing Speed",
+    "Swing Length",
+    "Attack Angle",
+    "Attack Direction",
+    "Ideal Angle Rate",
+    "Vertical Swing Path",
+    "Exit Velocity",
+    "Chase Rate",
+    "Pull Percentage",
+    "Squared Exit Velocity"
+  ),
+
+  Model_1 = unname(
+    vif(swingmodel)[vif_predictors]
+  ),
+
+  Model_2 = unname(
+    vif(swingmodel2)[vif_predictors]
+  ),
+
+  Model_3 = unname(
+    vif(swingmodel3)[vif_predictors]
+  ),
+
+  Model_4 = unname(
+    vif(swingmodel4)[vif_predictors]
+  ),
+
+  Model_5 = unname(
+    vif(swingmodel5)[vif_predictors]
+  )
+)
+
+kable(
+  vif_comparison,
+  digits = 3,
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Model 1",
+    "Model 2",
+    "Model 3",
+    "Model 4",
+    "Model 5"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+ev_correlation <- cor(
+  swing$exit_velocity_avg,
+  swing$exit_velocity_avg^2
+)
+```
+
+``` r
+n <- nobs(swingmodel5)
+
+p <- length(coef(swingmodel5))
+
+
+# Cook's Distance
+
+cooks_vals <- cooks.distance(swingmodel5)
+
+cooks_threshold <- 4 / n
+
+flag_idx <- which(
+  cooks_vals > cooks_threshold
+)
+
+
+# Leverage
+
+h_vals <- hatvalues(swingmodel5)
+
+h_threshold <- 3 * p / n
+
+high_leverage <- which(
+  h_vals > h_threshold
+)
+
+
+# Studentized residuals
+
+r_vals <- rstudent(swingmodel5)
+
+outlier_idx <- which(
+  abs(r_vals) > 3
+)
+```
+
+``` r
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+plot(
+  swingmodel5,
+  which = 4,
+  main = "Cook's Distance"
+)
+
+abline(
+  h = cooks_threshold,
+  col = "red",
+  lty = 2,
+  lwd = 2
+)
+
+
+plot(
+  h_vals,
+  cooks_vals,
+  main = "Leverage vs Cook's Distance",
+  xlab = "Leverage",
+  ylab = "Cook's Distance",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  v = h_threshold,
+  col = "red",
+  lty = 2,
+  lwd = 2
+)
+
+abline(
+  h = cooks_threshold,
+  col = "blue",
+  lty = 2,
+  lwd = 2
+)
+
+par(old_par)
+```
+
+``` r
+flagged_players <- swing[
+  flag_idx,
+  c(
+    "last_name, first_name",
+    "xbacon",
+    "exit_velocity_avg"
+  )
+]
+
+flagged_players$Cooks_Distance <-
+  cooks_vals[flag_idx]
+
+flagged_players$Leverage <-
+  h_vals[flag_idx]
+
+flagged_players$Studentized_Residual <-
+  r_vals[flag_idx]
+
+flagged_players <- flagged_players[
+  order(
+    flagged_players$Cooks_Distance,
+    decreasing = TRUE
+  ),
+]
+```
+
+``` r
+team_data <- swing
+
+team_data$Residuals <- residuals(
+  swingmodel5
+)
+
+ggplot(
+  team_data,
+  aes(
+    x = team,
+    y = Residuals,
+    color = team_color
+  )
+) +
+  geom_jitter(
+    width = 0.15,
+    height = 0,
+    size = 2,
+    alpha = 0.8
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  scale_color_identity() +
+  labs(
+    x = "Team",
+    y = "Residuals"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  )
+```
+
+``` r
+final_results <- tidy(
+  swingmodel5,
+  conf.int = TRUE,
+  conf.level = 0.95
+)
+
+coefficient_labels <- c(
+  "Intercept",
+  "Attack Direction",
+  "Swing Length",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Exit Velocity",
+  "Squared Exit Velocity",
+  "Chase Rate",
+  "Swing Speed"
+)
+
+final_table <- data.frame(
+  Predictor = coefficient_labels,
+
+  Estimate = final_results$estimate,
+
+  SE = final_results$std.error,
+
+  T_Value = final_results$statistic,
+
+  P_Value = format.pval(
+    final_results$p.value,
+    digits = 4,
+    eps = 0.000001
+  ),
+
+  CI = paste0(
+    "[",
+    formatC(
+      final_results$conf.low,
+      digits = 6,
+      format = "f"
+    ),
+    ", ",
+    formatC(
+      final_results$conf.high,
+      digits = 6,
+      format = "f"
+    ),
+    "]"
+  )
+)
+
+kable(
+  final_table,
+  digits = c(0, 6, 6, 2, 0, 0),
+  row.names = FALSE,
+  col.names = c(
+    "Predictor",
+    "Estimate",
+    "SE",
+    "t-value",
+    "p-value",
+    "95% CI"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+final_statistics <- data.frame(
+  Statistic = c(
+    "Observations",
+    "Teams",
+    "Predictor Terms",
+    "R-squared",
+    "Adjusted R-squared",
+    "Residual Standard Error"
+  ),
+
+  Value = c(
+    nobs(swingmodel5),
+
+    length(unique(swing$team)),
+
+    length(coef(swingmodel5)) - 1,
+
+    round(
+      summary(swingmodel5)$r.squared,
+      4
+    ),
+
+    round(
+      summary(swingmodel5)$adj.r.squared,
+      4
+    ),
+
+    round(
+      summary(swingmodel5)$sigma,
+      5
+    )
+  )
+)
+
+kable(
+  final_statistics,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+## Predictive analysis
+
+``` r
+library(glmnet)
+library(knitr)
+
+data_path <- "baseball_data_with_team_color.csv"
+
+if (!file.exists(data_path)) {
+  data_path <- "../baseball_data_with_team_color.csv"
+}
+
+pred_swing <- read.csv(data_path)
+
+predictors <- c(
+  "player_age",
+  "avg_swing_speed",
+  "avg_swing_length",
+  "attack_angle",
+  "attack_direction",
+  "ideal_angle_rate",
+  "vertical_swing_path",
+  "exit_velocity_avg",
+  "oz_swing_percent",
+  "pull_percent"
+)
+
+predictor_labels <- c(
+  "Player Age",
+  "Average Swing Speed",
+  "Average Swing Length",
+  "Attack Angle",
+  "Attack Direction",
+  "Ideal Angle Rate",
+  "Vertical Swing Path",
+  "Average Exit Velocity",
+  "Chase Rate",
+  "Pull Percentage"
+)
+
+complete_rows <- complete.cases(
+  pred_swing[, c("xbacon", predictors, "team")]
+)
+
+pred_data <- pred_swing[
+  complete_rows,
+  c("xbacon", predictors)
+]
+
+pred_teams <- pred_swing$team[complete_rows]
+
+actual <- pred_data$xbacon
+
+n <- nrow(pred_data)
+
+n_predictors <- length(predictors)
+
+n_teams <- length(unique(pred_teams))
+```
+
+``` r
+# Model 1: All original predictors
+
+model_linear <- lm(
+  xbacon ~ .,
+  data = pred_data
+)
+
+
+# Model 2: All predictors and squared exit velocity
+
+model_quadratic <- lm(
+  xbacon ~ . + I(exit_velocity_avg^2),
+  data = pred_data
+)
+```
+
+``` r
+# Construct the predictor matrix for Ridge regression
+
+x <- as.matrix(pred_data[, predictors])
+
+x <- cbind(
+  x,
+  exit_velocity_squared =
+    (pred_data$exit_velocity_avg - 90)^2
+)
+
+y <- pred_data$xbacon
+
+model_names <- c(
+  "Mean Baseline",
+  "OLS Linear",
+  "OLS Quadratic",
+  "Ridge"
+)
+```
+
+``` r
+# Function for creating cross-validation folds
+
+make_folds <- function(n, groups = NULL) {
+
+  if (is.null(groups)) {
+
+    folds <- sample(
+      rep(1:5, length.out = n)
+    )
+
+  } else {
+
+    unique_groups <- unique(groups)
+
+    group_folds <- sample(
+      rep(
+        1:5,
+        length.out = length(unique_groups)
+      )
+    )
+
+    folds <- group_folds[
+      match(groups, unique_groups)
+    ]
+  }
+
+  return(folds)
+}
+
+
+# Performance metric functions
+
+RMSE <- function(actual, predicted) {
+
+  sqrt(mean((actual - predicted)^2))
+}
+
+
+MAE <- function(actual, predicted) {
+
+  mean(abs(actual - predicted))
+}
+
+
+# Calculate performance for all models
+
+get_performance <- function(actual, predictions) {
+
+  errors <- actual - predictions
+
+  baseline_sse <- sum(
+    errors[, "Mean Baseline"]^2
+  )
+
+  performance <- data.frame(
+
+    Model = colnames(predictions),
+
+    RMSE = unname(
+      sqrt(colMeans(errors^2))
+    ),
+
+    MAE = unname(
+      colMeans(abs(errors))
+    ),
+
+    CV_R2 = unname(
+      1 - colSums(errors^2) / baseline_sse
+    )
+  )
+
+  return(performance)
+}
+
+
+# Cross-validation function
+
+run_cv <- function(folds, grouped = FALSE) {
+
+  predictions <- matrix(
+    NA_real_,
+    nrow = nrow(pred_data),
+    ncol = length(model_names)
+  )
+
+  colnames(predictions) <- model_names
+
+  ridge_lambdas <- numeric(5)
+
+
+  for (i in 1:5) {
+
+    train_rows <- which(folds != i)
+
+    valid_rows <- which(folds == i)
+
+    train <- pred_data[train_rows, ]
+
+    valid <- pred_data[valid_rows, ]
+
+
+    # Mean baseline
+
+    predictions[valid_rows, "Mean Baseline"] <-
+      mean(train$xbacon)
+
+
+    # Linear OLS
+
+    fit_linear <- lm(
+      xbacon ~ .,
+      data = train
+    )
+
+    predictions[valid_rows, "OLS Linear"] <-
+      predict(
+        fit_linear,
+        newdata = valid
+      )
+
+
+    # Quadratic OLS
+
+    fit_quadratic <- lm(
+      xbacon ~ . + I(exit_velocity_avg^2),
+      data = train
+    )
+
+    predictions[valid_rows, "OLS Quadratic"] <-
+      predict(
+        fit_quadratic,
+        newdata = valid
+      )
+
+
+    # Inner cross-validation folds
+
+    if (grouped) {
+
+      inner_folds <- make_folds(
+        nrow(train),
+        groups = pred_teams[train_rows]
+      )
+
+    } else {
+
+      inner_folds <- make_folds(
+        nrow(train)
+      )
+    }
+
+
+    # Ridge regression
+
+    fit_ridge <- cv.glmnet(
+
+      x = x[train_rows, , drop = FALSE],
+
+      y = y[train_rows],
+
+      alpha = 0,
+
+      foldid = inner_folds,
+
+      type.measure = "mse",
+
+      standardize = TRUE,
+
+      intercept = TRUE
+    )
+
+    ridge_lambdas[i] <- fit_ridge$lambda.min
+
+
+    predictions[valid_rows, "Ridge"] <-
+      as.numeric(
+        predict(
+          fit_ridge,
+          newx = x[valid_rows, , drop = FALSE],
+          s = "lambda.min"
+        )
+      )
+  }
+
+
+  performance <- get_performance(
+    actual,
+    predictions
+  )
+
+
+  return(
+    list(
+      predictions = predictions,
+      performance = performance,
+      ridge_lambdas = ridge_lambdas
+    )
+  )
+}
+```
+
+``` r
+set.seed(123)
+
+folds <- make_folds(n)
+
+first_cv <- run_cv(folds)
+
+performance <- first_cv$performance
+
+performance$Improvement <- 100 * (
+  performance$RMSE[1] - performance$RMSE
+) / performance$RMSE[1]
+
+
+# Store cross-validated predictions
+
+baseline_pred <- first_cv$predictions[
+  , "Mean Baseline"
+]
+
+linear_pred <- first_cv$predictions[
+  , "OLS Linear"
+]
+
+quadratic_pred <- first_cv$predictions[
+  , "OLS Quadratic"
+]
+
+ridge_pred <- first_cv$predictions[
+  , "Ridge"
+]
+
+
+# Calculate prediction errors
+
+baseline_errors <- actual - baseline_pred
+
+linear_errors <- actual - linear_pred
+
+quadratic_errors <- actual - quadratic_pred
+
+ridge_errors <- actual - ridge_pred
+
+
+# Identify the best model
+
+first_best <- which.min(performance$RMSE)
+
+first_best_name <- performance$Model[first_best]
+
+first_best_rmse <- round(
+  performance$RMSE[first_best],
+  5
+)
+
+first_best_improvement <- round(
+  performance$Improvement[first_best],
+  2
+)
+
+best_model <- first_best_name
+best_rmse <- first_best_rmse
+best_mae <- round(performance$MAE[first_best], 5)
+best_r2 <- round(performance$CV_R2[first_best], 4)
+best_improvement <- first_best_improvement
+
+
+# Improvement from adding the quadratic term
+
+quadratic_improvement <- round(
+  100 * (
+    RMSE(actual, linear_pred) -
+    RMSE(actual, quadratic_pred)
+  ) / RMSE(actual, linear_pred),
+  2
+)
+
+
+# Improvement from using Ridge regression
+
+ridge_improvement <- round(
+  100 * (
+    RMSE(actual, quadratic_pred) -
+    RMSE(actual, ridge_pred)
+  ) / RMSE(actual, quadratic_pred),
+  2
+)
+
+if (ridge_improvement > 0) {
+
+  ridge_comparison_text <- paste0(
+    "Ridge regression reduced RMSE by approximately ",
+    ridge_improvement,
+    " percent compared to quadratic OLS."
+  )
+
+} else if (ridge_improvement < 0) {
+
+  ridge_comparison_text <- paste0(
+    "Ridge regression increased RMSE by approximately ",
+    abs(ridge_improvement),
+    " percent compared to quadratic OLS."
+  )
+
+} else {
+
+  ridge_comparison_text <-
+    "Ridge regression and quadratic OLS produced nearly identical RMSE values."
+}
+```
+
+``` r
+kable(
+  performance,
+  digits = c(0, 5, 5, 4, 2),
+  row.names = FALSE,
+  col.names = c(
+    "Model",
+    "RMSE",
+    "MAE",
+    "CV R-squared",
+    "RMSE Reduction (%)"
+  ),
+  booktabs = TRUE
+)
+```
+
+``` r
+selected_predictions <- first_cv$predictions[
+  , best_model
+]
+
+selected_errors <- actual - selected_predictions
+
+prediction_limits <- range(
+  c(actual, selected_predictions)
+)
+
+mean_prediction_error <- round(
+  mean(selected_errors),
+  5
+)
+```
+
+``` r
+old_par <- par(no.readonly = TRUE)
+
+par(
+  mfrow = c(1, 2),
+  mar = c(4, 4, 3, 1)
+)
+
+
+# Observed versus predicted values
+
+plot(
+  selected_predictions,
+  actual,
+  main = "Observed vs Predicted",
+  xlab = "Predicted xBACON",
+  ylab = "Observed xBACON",
+  xlim = prediction_limits,
+  ylim = prediction_limits,
+  asp = 1,
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  a = 0,
+  b = 1,
+  col = "red",
+  lwd = 2
+)
+
+
+# Prediction errors versus predicted values
+
+plot(
+  selected_predictions,
+  selected_errors,
+  main = "Prediction Errors",
+  xlab = "Predicted xBACON",
+  ylab = "Prediction Error",
+  pch = 16,
+  cex = 0.7
+)
+
+abline(
+  h = 0,
+  col = "red",
+  lwd = 2
+)
+
+if (length(unique(selected_predictions)) > 2) {
+
+  lines(
+    lowess(
+      selected_predictions,
+      selected_errors
+    ),
+    col = "blue",
+    lwd = 2
+  )
+}
+
+par(old_par)
+```
+
+``` r
+set.seed(789)
+
+if (best_model == "Mean Baseline") {
+
+  final_predictive_model <- lm(
+    xbacon ~ 1,
+    data = pred_data
+  )
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else if (best_model == "OLS Linear") {
+
+  final_predictive_model <- model_linear
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else if (best_model == "OLS Quadratic") {
+
+  final_predictive_model <- model_quadratic
+
+  final_penalty_description <-
+    "The final model does not use a penalty parameter."
+
+} else {
+
+  final_folds <- make_folds(n)
+
+  final_predictive_model <- cv.glmnet(
+
+    x = x,
+
+    y = y,
+
+    alpha = 0,
+
+    foldid = final_folds,
+
+    type.measure = "mse",
+
+    standardize = TRUE,
+
+    intercept = TRUE
+  )
+
+  final_lambda <- final_predictive_model$lambda.min
+
+  final_penalty_description <- paste0(
+    "The final Ridge model used a lambda value of ",
+    format(final_lambda, digits = 5),
+    "."
+  )
+}
+```
+
+``` r
+final_predictive_performance <- data.frame(
+
+  Metric = c(
+    "CV RMSE",
+    "CV MAE",
+    "CV R-squared",
+    "RMSE Reduction vs Baseline (%)"
+  ),
+
+  Value = c(
+    performance$RMSE[first_best],
+    performance$MAE[first_best],
+    performance$CV_R2[first_best],
+    performance$Improvement[first_best]
+  )
+)
+
+kable(
+  final_predictive_performance,
+  digits = 5,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+``` r
+if (best_model == "Ridge") {
+
+  final_coefficients <- as.matrix(
+    coef(
+      final_predictive_model,
+      s = "lambda.min"
+    )
+  )
+
+  predictive_coefficients <- data.frame(
+
+    Predictor = rownames(final_coefficients),
+
+    Estimate = as.numeric(final_coefficients)
+  )
+
+} else {
+
+  final_coefficients <- coef(
+    final_predictive_model
+  )
+
+  predictive_coefficients <- data.frame(
+
+    Predictor = names(final_coefficients),
+
+    Estimate = as.numeric(final_coefficients)
+  )
+}
+
+
+# Create readable predictor names
+
+coefficient_names <- c(
+
+  "(Intercept)" = "Intercept",
+
+  setNames(
+    predictor_labels,
+    predictors
+  ),
+
+  "I(exit_velocity_avg^2)" =
+    "Squared Exit Velocity",
+
+  "exit_velocity_squared" =
+    "Squared Centered Exit Velocity"
+)
+
+predictive_coefficients$Predictor <- unname(
+  coefficient_names[
+    predictive_coefficients$Predictor
+  ]
+)
+
+kable(
+  predictive_coefficients,
+  digits = 6,
+  row.names = FALSE,
+  booktabs = TRUE
+)
+```
+
+``` r
+if (best_model == "Ridge") {
+
+  cat(
+    "The squared centered exit velocity term represents ",
+    "$(EV-90)^2$, where $EV$ is the player's average ",
+    "exit velocity in miles per hour."
+  )
+}
+```
+
+## Discussion figures
+
+``` r
+library(ggplot2); library(ggrepel); library(dplyr)
+
+swing <- read.csv("baseball_data.csv", check.names = FALSE)
+
+# Readable labels: edit the units if mine are off
+pretty_names <- c(
+  exit_velocity_avg   = "Average exit velocity (mph)",
+  avg_swing_speed     = "Average swing speed (mph)",
+  vertical_swing_path = "Vertical swing path (degrees)",
+  attack_direction    = "Attack direction (degrees)",
+  avg_swing_length    = "Average swing length (feet)",
+  ideal_angle_rate    = "Ideal angle rate (%)",
+  oz_swing_percent    = "Chase rate (%)"
+)
+
+plot_top_bottom <- function(data, xvar, n = 5, name_col = "last_name, first_name") {
+  lab <- unname(pretty_names[xvar])
+  d <- data %>%
+    mutate(player = sub("^(.*), (.*)$", "\\2 \\1", .data[[name_col]])) %>%  # "Wood, James" -> "James Wood"
+    arrange(.data[[xvar]])
+  extremes <- bind_rows(
+    slice_head(d, n = n) %>% mutate(group = "Bottom 5"),
+    slice_tail(d, n = n) %>% mutate(group = "Top 5")
+  )
+  ggplot(extremes, aes(x = .data[[xvar]], y = xbacon, color = group)) +
+    geom_point(size = 2.5) +
+    geom_text_repel(aes(label = player), size = 3, box.padding = .5,
+                    point.padding = 0.3, min.segment.length = 0,
+                    max.overlaps = Inf, seed = 1, show.legend = FALSE, force = 3) +
+    scale_color_manual(values = c("Top 5" = "#1b7837", "Bottom 5" = "#b2182b"), name = NULL) +
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
+    labs(x = lab, y = "xBACON",
+         title = paste("Top and bottom 5 by", tolower(sub(" \\(.*\\)", "", lab)))) +
+    theme_minimal()
+}
+
+plot_top_bottom(swing, "exit_velocity_avg")
+```
+
+``` r
+plot_top_bottom(swing, "avg_swing_speed")
+```
+
+``` r
+plot_top_bottom(swing, "vertical_swing_path")
+```
+
+# Contributions
+
+Kooper Meier: Wrote all of the predictive results and methods and compiled everyone's work into a coherent qmd.
