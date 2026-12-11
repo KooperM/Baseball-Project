@@ -70,7 +70,7 @@ The main regressors we want to investigate are: 
 
 ## Data Preprocessing
 
-The Baseball Savant dataset contains one observation per player, with season-level measurements for 361 MLB hitters in 2026. We used xBACON as the response and the ten predictors defined in the Introduction. Player name, player ID, and year were excluded from both regression models; team membership was retained only for diagnostic purposes. We checked for missing values and found none in the prepared dataset. The predictive analysis used complete cases. Variables were retained in their original units for inference.
+The Baseball Savant dataset contains one observation per player, with season-level measurements for 361 MLB hitters in 2026. Hitters were included only if they had at least 200 plate appearances, which excludes part-time players and late call-ups whose season averages are unstable. We used xBACON as the response and the ten predictors defined in the Introduction. Player name, player ID, and year were excluded from both regression models; team membership was retained only for diagnostic purposes. We checked for missing values and found none in the prepared dataset. The predictive analysis used complete cases. Variables were retained in their original units for inference.
 
 ## Exploratory Analysis
 
@@ -110,7 +110,7 @@ Residuals were plotted by team, and team-specific residual standard deviations w
 
 ## Model Revision Strategy
 
-We considered predictor relevance, overlap between measurements, statistical significance, and model fit when comparing reduced models. Partial F-tests evaluated whether removing groups of terms significantly reduced fit. Residual patterns motivated consideration of a quadratic exit velocity term, with the linear term retained to preserve model hierarchy. We used a significance level of $\alpha=0.05$ for inferential tests.
+We considered predictor relevance, overlap between measurements, statistical significance, and model fit when comparing reduced models. Partial F-tests evaluated whether removing groups of terms significantly reduced fit. Residual patterns motivated consideration of a quadratic exit velocity term, with the linear term retained to preserve model hierarchy. We used a significance level of $\alpha=0.05$ for inferential tests. Because the same data were used to compare candidate models, the reported p-values and confidence intervals are conditional on the final specification and do not account for the model-comparison step.
 
 ## Predictive Model Construction
 
