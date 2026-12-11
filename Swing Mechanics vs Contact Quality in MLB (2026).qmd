@@ -3721,7 +3721,6 @@ if (best_model == "Ridge") {
 }
 
 
-# Create readable predictor names
 
 coefficient_names <- c(
 
@@ -3771,7 +3770,6 @@ library(ggplot2); library(ggrepel); library(dplyr)
 
 swing <- read.csv("baseball_data.csv", check.names = FALSE)
 
-# Readable labels: edit the units if mine are off
 pretty_names <- c(
   exit_velocity_avg   = "Average exit velocity (mph)",
   avg_swing_speed     = "Average swing speed (mph)",
@@ -3785,7 +3783,7 @@ pretty_names <- c(
 plot_top_bottom <- function(data, xvar, n = 5, name_col = "last_name, first_name") {
   lab <- unname(pretty_names[xvar])
   d <- data %>%
-    mutate(player = sub("^(.*), (.*)$", "\\2 \\1", .data[[name_col]])) %>%  # "Wood, James" -> "James Wood"
+    mutate(player = sub("^(.*), (.*)$", "\\2 \\1", .data[[name_col]])) %>%
     arrange(.data[[xvar]])
   extremes <- bind_rows(
     slice_head(d, n = n) %>% mutate(group = "Bottom 5"),
@@ -3819,3 +3817,7 @@ plot_top_bottom(swing, "vertical_swing_path")
 Kooper Meier: Wrote all of the predictive results and methods and compiled everyone's work into a coherent qmd.
 
 Logan Groneman: Examined and interpreted the diagnostics and assumptions for the inferential model, and prepared group meetings.
+
+Caden Thal: Modeling pipeline organizer, inferential methods work, peer review reponse
+
+Briggs Rober: Intro, discussion and conclusion, data pre-processing and inferential model selection
